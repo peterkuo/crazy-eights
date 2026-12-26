@@ -70,6 +70,9 @@
   let resultDismissed = false;
   let cryptoProofStatus = null; // null | 'verified' | 'failed'
   let matchScores = [0, 0, 0, 0];
+  let actionFeedLog = [];
+  let resetScoreArmed = false;
+  let resetScoreTimer = null;
 
   // P2P runtime
   let p2pNet = null;
@@ -309,12 +312,17 @@
   }
 
   function canUndoNow() {
-    if (!state || undoStack.length === 0) return false;
+    if (!state) return false;
     if (p2pNet && p2pRole === 'spectator') return false;
-    return true;
+    if (p2pNet && !p2pIsHost) return Array.isArray(state.history) && state.history.length > 0;
+    return undoStack.length > 0;
   }
 
   function startNewRound(opts) {
+    if (p2pNet && !p2pIsHost) {
+      showToast(t('hostOnlyNewRound'));
+      return;
+    }
     const o = opts || {};
     clearTimeout(aiTimer);
     activePuzzleId = null;
@@ -322,6 +330,7 @@
     lastEval = null;
     resultDismissed = false;
     cryptoProofStatus = null;
+    actionFeedLog = [];
     undoStack = [];
     redoStack = [];
     if (o.resetMatch) matchScores = new Array(prefs.playerCount).fill(0);
@@ -420,7 +429,8 @@
           type: 'state_sync',
           state: Core.makeVisibleState(state, -1),
           cryptoStatus: cryptoProofStatus,
-          rules: prefs.rules
+          rules: prefs.rules,
+          assistPolicy: prefs.assistPolicy
         });
       } else {
         const seat = p2pPeerSeats.has(peerId) ? p2pPeerSeats.get(peerId) : -1;
@@ -429,7 +439,8 @@
           state: Core.makeVisibleState(state, seat),
           assignedSeat: seat,
           cryptoStatus: cryptoProofStatus,
-          rules: prefs.rules
+          rules: prefs.rules,
+          assistPolicy: prefs.assistPolicy
         });
       }
     }
@@ -465,27 +476,41 @@
       return false;
     }
     if (res.deduped || res.stale) return false;
+
+    if (activePuzzleId && seat === 0 && !o.fromAI) {
+      if (!Core.checkPuzzleGoal(activePuzzleId, action)) {
+        selectedCard = null;
+        renderSelfAndHand();
+        renderSuitPickerBar();
+        renderActionButtons();
+        showToast(t('puzzleTryAgain'));
+        return false;
+      }
+      showToast(t('puzzleSolved'));
+    }
+
     if (!o.skipUndo) pushUndoSnapshot();
     state = res.state;
     selectedCard = null;
     lastEval = null;
 
-    if (activePuzzleId && seat === 0 && !o.fromAI) {
-      if (Core.checkPuzzleGoal(activePuzzleId, action)) {
-        showToast(t('puzzleSolved'));
-      } else {
-        showToast(t('puzzleTryAgain'));
-      }
-    }
-
-    // Notice for drew-and-passed / skip / reverse / Spade Q
+    // Notice for drew-and-passed / skip / reverse / Spade Q (also kept in actionFeedLog so rapid AI turns don't overwrite)
+    if (!o.fromAI) actionFeedLog = [];
     const note = state.lastActionNote;
-    if (note && !o.silent) {
-      if (note.kind === 'drawPass') showToast(t('drewPassed', { name: seatDisplayName(note.seat) }));
-      else if (note.kind === 'skip') showToast(t('skippedMsg', { name: seatDisplayName(note.skippedSeat) }));
-      else if (note.kind === 'reverse') showToast(t('reversedMsg'));
-      else if (note.kind === 'spadeQ5') showToast(t('spadeQ5Msg', { name: seatDisplayName(note.victim) }));
-      else if (note.kind === 'drawPlayable' && isHumanSeat(note.seat)) showToast(t('drewPlayablePrompt'));
+    if (note) {
+      let noteMsg = '';
+      if (note.kind === 'drawPass') noteMsg = t('drewPassed', { name: seatDisplayName(note.seat) });
+      else if (note.kind === 'skip') noteMsg = t('skippedMsg', { name: seatDisplayName(note.skippedSeat) });
+      else if (note.kind === 'reverse') noteMsg = t('reversedMsg');
+      else if (note.kind === 'spadeQ5') noteMsg = t('spadeQ5Msg', { name: seatDisplayName(note.victim) });
+      else if (note.kind === 'drawPlayable' && isHumanSeat(note.seat)) noteMsg = t('drewPlayablePrompt');
+      if (noteMsg) {
+        if (note.kind !== 'drawPlayable') {
+          actionFeedLog.push(noteMsg);
+          if (actionFeedLog.length > 2) actionFeedLog.shift();
+        }
+        if (!o.silent && (!o.fromAI || note.kind === 'spadeQ5')) showToast(noteMsg);
+      }
     }
 
     if (state.phase === 'ended') {
@@ -573,7 +598,16 @@
     // Human-to-Human consent rule (Pass & Play / P2P)
     const requester = seatDisplayName(viewerSeat() >= 0 ? viewerSeat() : 0);
     if (p2pNet) {
-      p2pNet.broadcast({ type: 'undo_req', fromSeat: p2pMySeat, name: requester });
+      if (p2pIsHost) {
+        // If no human peer is connected, undo locally immediately
+        if (p2pPeerSeats.size === 0) {
+          performSingleStepUndo();
+          return;
+        }
+        p2pNet.broadcast({ type: 'undo_req', fromSeat: p2pMySeat, name: requester });
+      } else {
+        p2pNet.sendTo(p2pNet.hostPeerId, { type: 'undo_req', fromSeat: p2pMySeat, name: requester });
+      }
       showToast(t('undoRequestTitle') + '…');
       return;
     }
@@ -806,12 +840,14 @@
     reshuf.hidden = !state.reshuffleCount;
     if (state.reshuffleCount) reshuf.textContent = t('reshuffledN', { n: state.reshuffleCount });
 
-    const mustDraw = isMyTurnToAct() && state.phase === 'playing' && (
+    const myTurnPlaying = isMyTurnToAct() && state.phase === 'playing';
+    const mustDraw = myTurnPlaying && (
       state.pendingDraw > 0 || (Core.getPlayableCards(state, state.turn).length === 0 && Core.canDrawMore(state))
     );
     const drawBtn = $('drawPileBtn');
-    drawBtn.disabled = !mustDraw;
+    drawBtn.disabled = !myTurnPlaying;
     drawBtn.classList.toggle('pulse-draw', mustDraw);
+    drawBtn.classList.toggle('cannot-draw', myTurnPlaying && !mustDraw);
 
     const suit = state.activeSuit;
     const color = PC.suitColor(suit, prefs.fourColor);
@@ -846,6 +882,12 @@
       banner.textContent = isHumanSeat(state.turn)
         ? t('playerTurn', { name: seatDisplayName(state.turn) })
         : t('aiThinking', { name: seatDisplayName(state.turn) });
+    }
+
+    const feedEl = $('actionFeed');
+    if (feedEl) {
+      feedEl.hidden = actionFeedLog.length === 0 || state.phase === 'ended';
+      feedEl.textContent = actionFeedLog.join(' · ');
     }
 
     const mBar = $('mobileEvalBar');
@@ -962,9 +1004,11 @@
           showToast(state.pendingDraw > 0 ? t('cannotStackToast') : t('emptySelectionToast'));
           return;
         }
-        if (isSelected && !isWild) {
+        if (!isWild) {
+          // Single-card shedding game: one tap plays normal legal cards immediately
           executeAction(state.turn, { type: 'play', card });
         } else {
+          // Wild 8 opens the 4-suit picker bar (tap again to cancel)
           selectedCard = isSelected ? null : card;
           renderSelfAndHand();
           renderSuitPickerBar();
@@ -986,8 +1030,9 @@
     $('mEvalBtn').setAttribute('aria-pressed', String(evalOn));
     $('evalToggleBtn').disabled = false;
     $('mEvalBtn').disabled = false;
-    $('newRoundBtn').disabled = false;
-    $('mNewBtn').disabled = false;
+    const isP2PGuest = Boolean(p2pNet && !p2pIsHost);
+    $('newRoundBtn').disabled = isP2PGuest;
+    $('mNewBtn').disabled = isP2PGuest;
     $('modeBtn').disabled = false;
     $('mModeBtn').disabled = false;
     $('sortBtn').textContent = prefs.sortMode === 'suit' ? t('sortRank') : t('sortSuit');
@@ -997,33 +1042,40 @@
     const hintBtn = $('hintBtn');
 
     if (!state || state.phase === 'ended' || !isMyTurnToAct() || state.phase === 'awaitStarterSuit') {
+      playBtn.hidden = true;
       playBtn.disabled = true;
       dpBtn.disabled = true;
-      dpBtn.classList.remove('penalty-draw');
+      dpBtn.classList.remove('penalty-draw', 'is-muted');
       dpBtn.textContent = t('drawBtn');
       hintBtn.disabled = !state || state.phase === 'ended' || !isMyTurnToAct();
       return;
     }
 
     const playable = Core.getPlayableCards(state, state.turn);
-    playBtn.disabled = !(selectedCard != null && Core.isCardPlayable(state, selectedCard) && Core.faceOf(selectedCard) !== Core.RANK_EIGHT);
+    const wildSelected = selectedCard != null && Core.faceOf(selectedCard) === Core.RANK_EIGHT && Core.isCardPlayable(state, selectedCard);
+    playBtn.hidden = !wildSelected;
+    playBtn.disabled = !wildSelected;
+    if (wildSelected) playBtn.textContent = t('cancelWild');
     hintBtn.disabled = false;
 
     if (state.pendingDraw > 0) {
       dpBtn.disabled = false;
       dpBtn.classList.add('penalty-draw');
+      dpBtn.classList.remove('is-muted');
       dpBtn.textContent = t('drawPenaltyBtn', { n: state.pendingDraw });
     } else if (state.turnPhase === 'postDraw') {
       dpBtn.disabled = false;
-      dpBtn.classList.remove('penalty-draw');
+      dpBtn.classList.remove('penalty-draw', 'is-muted');
       dpBtn.textContent = t('passBtn');
     } else if (playable.length === 0) {
       dpBtn.disabled = false;
-      dpBtn.classList.remove('penalty-draw');
+      dpBtn.classList.remove('penalty-draw', 'is-muted');
       dpBtn.textContent = Core.canDrawMore(state) ? t('drawBtn') : t('passBtn');
     } else {
-      dpBtn.disabled = true;
+      // Keep clickable so novices get clear feedback why drawing is blocked when holding a playable card (incl. Wild 8)
+      dpBtn.disabled = false;
       dpBtn.classList.remove('penalty-draw');
+      dpBtn.classList.add('is-muted');
       dpBtn.textContent = t('drawBtn');
     }
   }
@@ -1278,6 +1330,7 @@
     }
 
     $('resultNextBtn').textContent = state.matchWinner != null ? t('newMatch') : t('newRound');
+    $('resultNextBtn').disabled = Boolean(p2pNet && !p2pIsHost);
   }
 
   function renderPassCurtain() {
@@ -1291,12 +1344,35 @@
     $('curtainDesc').textContent = t('passCurtainDesc');
   }
 
+  function syncRuleControls() {
+    const activeModeBtn = document.querySelector('#modeSegRow .seg-btn.active');
+    const m = activeModeBtn ? activeModeBtn.dataset.mode : prefs.playMode;
+    $('p2pLobbyBox').hidden = m !== 'p2p';
+    $('seatConfigBox').hidden = m === 'solo';
+    if (m !== 'solo') renderSeatConfig();
+
+    const isClassic = $('rRuleMode').value === 'classic';
+    if (isClassic) {
+      $('rStackTwos').checked = false;
+      $('rSpadeQ5').checked = false;
+    }
+    $('rStackTwos').disabled = isClassic;
+    $('rSpadeQ5').disabled = isClassic;
+
+    let activePreset = '';
+    if (isClassic) activePreset = 'classic';
+    else if ($('rStackTwos').checked && $('rSpadeQ5').checked) activePreset = 'actionQ5';
+    else if ($('rStackTwos').checked && !$('rSpadeQ5').checked) activePreset = 'action';
+    for (const btn of document.querySelectorAll('#presetSegRow .seg-btn')) {
+      btn.classList.toggle('active', btn.dataset.preset === activePreset);
+    }
+  }
+
   // Mode dialog sync & seat configuration
   function openModeDialog() {
     for (const btn of document.querySelectorAll('#modeSegRow .seg-btn')) {
       btn.classList.toggle('active', btn.dataset.mode === prefs.playMode);
     }
-    $('p2pLobbyBox').hidden = prefs.playMode !== 'p2p';
     $('rPlayerCount').value = String(prefs.playerCount);
     $('assistPolicySelect').value = prefs.assistPolicy;
     $('rRuleMode').value = prefs.rules.mode;
@@ -1307,7 +1383,7 @@
     $('rStackTwos').checked = Boolean(prefs.rules.stackTwos);
     $('rSpadeQ5').checked = Boolean(prefs.rules.spadeQ5);
     applyAppearance();
-    renderSeatConfig();
+    syncRuleControls();
     $('modeDialog').showModal();
   }
 
@@ -1437,9 +1513,25 @@
             executeAction(seat, msg.action, { silent: true });
           }
         } else if (msg.type === 'undo_req') {
-          pendingUndoReq = { name: msg.name || 'Peer', apply: performSingleStepUndo };
+          pendingUndoReq = {
+            name: msg.name || 'Peer',
+            apply: () => {
+              performSingleStepUndo();
+              if (p2pNet) p2pNet.sendTo(fromPeer, { type: 'undo_resp', accepted: true });
+            },
+            decline: () => {
+              if (p2pNet) p2pNet.sendTo(fromPeer, { type: 'undo_resp', accepted: false });
+            }
+          };
           $('undoReqDesc').textContent = t('undoRequestDesc', { name: pendingUndoReq.name });
           $('undoReqDialog').showModal();
+        } else if (msg.type === 'undo_resp') {
+          if (msg.accepted) {
+            performSingleStepUndo();
+            showToast(t('undoAccepted'));
+          } else {
+            showToast(t('undoDeclined'));
+          }
         }
       }
     });
@@ -1479,6 +1571,13 @@
           p2pSyncedSeq = incSeq;
           if (Number.isInteger(msg.assignedSeat) && p2pRole === 'player') p2pMySeat = msg.assignedSeat;
           if (msg.rules) prefs.rules = Core.normalizeRules(msg.rules);
+          if (['off', 'all', 'seat0'].includes(msg.assistPolicy)) {
+            prefs.assistPolicy = msg.assistPolicy;
+            if (!assistAllowedForViewer() && evalOn) {
+              evalOn = false;
+              lastEval = null;
+            }
+          }
           cryptoProofStatus = msg.cryptoStatus || cryptoProofStatus;
           state = Core.cloneState({
             playerCount: inc.playerCount,
@@ -1517,6 +1616,20 @@
             history: Array.isArray(inc.history) ? inc.history : []
           });
           renderAll();
+        } else if (msg.type === 'undo_req' && p2pRole === 'player') {
+          pendingUndoReq = {
+            name: msg.name || 'Host',
+            apply: () => {
+              if (p2pNet) p2pNet.sendTo(p2pNet.hostPeerId, { type: 'undo_resp', accepted: true, fromSeat: p2pMySeat });
+            },
+            decline: () => {
+              if (p2pNet) p2pNet.sendTo(p2pNet.hostPeerId, { type: 'undo_resp', accepted: false, fromSeat: p2pMySeat });
+            }
+          };
+          $('undoReqDesc').textContent = t('undoRequestDesc', { name: pendingUndoReq.name });
+          $('undoReqDialog').showModal();
+        } else if (msg.type === 'undo_resp') {
+          showToast(msg.accepted ? t('undoAccepted') : t('undoDeclined'));
         }
       }
     });
@@ -1559,7 +1672,10 @@
     $('shareUrlInput').value = url;
     $('shareDesc').textContent = p2pNet
       ? t('shareDescRoom', { code: p2pNet.roomCode })
-      : ((puzzleId || activePuzzleId) ? t('shareDescPuzzle') : t('shareDescDefault'));
+      : ((puzzleId || activePuzzleId) ? t('shareDescPuzzle')
+      : (state && state.phase === 'ended' && state.winner != null)
+        ? t('shareDescResult', { winner: seatDisplayName(state.winner), pts: state.roundPoints || 0 })
+        : t('shareDescDefault'));
     const qrBox = $('shareQrBox');
     if (typeof window.QrEncode === 'function') {
       qrBox.innerHTML = window.QrEncode(url, 'M').toSvg({ pixelSize: 200, margin: 2 });
@@ -1612,6 +1728,7 @@
     selectedCard = null;
     lastEval = null;
     resultDismissed = false;
+    actionFeedLog = [];
     undoStack = [];
     redoStack = [];
     prefs.playMode = 'solo';
@@ -1660,15 +1777,17 @@
       btn.addEventListener('click', () => switchSideTab(btn.dataset.sideTarget));
     }
 
-    // Primary gameplay actions
+    // Primary gameplay actions (Cancel Wild 8 when selected)
     $('primaryActionBtn').addEventListener('click', () => {
-      if (!state || !isMyTurnToAct()) { showToast(t('notYourTurnToast')); return; }
-      if (selectedCard == null) { showToast(t('emptySelectionToast')); return; }
-      if (Core.faceOf(selectedCard) === Core.RANK_EIGHT) {
+      if (selectedCard != null && Core.faceOf(selectedCard) === Core.RANK_EIGHT) {
+        selectedCard = null;
+        renderSelfAndHand();
         renderSuitPickerBar();
-        showToast(t('chooseSuitPrompt'));
+        renderActionButtons();
         return;
       }
+      if (!state || !isMyTurnToAct()) { showToast(t('notYourTurnToast')); return; }
+      if (selectedCard == null) { showToast(t('emptySelectionToast')); return; }
       executeAction(state.turn, { type: 'play', card: selectedCard });
     });
 
@@ -1678,6 +1797,8 @@
       else if (state.turnPhase === 'postDraw') executeAction(state.turn, { type: 'pass' });
       else if (Core.getPlayableCards(state, state.turn).length === 0) {
         executeAction(state.turn, { type: Core.canDrawMore(state) ? 'draw' : 'pass' });
+      } else {
+        showToast(t('mustPlayToast'));
       }
     };
     $('drawPassBtn').addEventListener('click', handleDrawOrPass);
@@ -1710,6 +1831,9 @@
       const pz = Core.PUZZLES.find(p => p.id === activePuzzleId);
       if (pz) showToast(t(pz.hintKey));
     });
+    $('puzzleRetryBtn').addEventListener('click', () => {
+      if (activePuzzleId) loadPuzzle(activePuzzleId);
+    });
 
     // Toolbar & mobile quick bar
     $('undoBtn').addEventListener('click', handleUndo);
@@ -1723,6 +1847,23 @@
     $('mModeBtn').addEventListener('click', openModeDialog);
 
     $('resetScoreBtn').addEventListener('click', () => {
+      const btn = $('resetScoreBtn');
+      if (!resetScoreArmed) {
+        resetScoreArmed = true;
+        btn.classList.add('confirm-danger');
+        btn.textContent = t('confirmResetScores');
+        clearTimeout(resetScoreTimer);
+        resetScoreTimer = setTimeout(() => {
+          resetScoreArmed = false;
+          btn.classList.remove('confirm-danger');
+          btn.textContent = t('resetScores');
+        }, 3000);
+        return;
+      }
+      clearTimeout(resetScoreTimer);
+      resetScoreArmed = false;
+      btn.classList.remove('confirm-danger');
+      btn.textContent = t('resetScores');
       if (prefs.playMode === 'solo') prefs.soloScores = { wins: 0, losses: 0, points: 0, rounds: 0 };
       else prefs.multiScores = { wins: 0, rounds: 0, bySeat: [0, 0, 0, 0] };
       matchScores = new Array(prefs.playerCount).fill(0);
@@ -1759,6 +1900,7 @@
     });
     $('undoDeclineBtn').addEventListener('click', () => {
       $('undoReqDialog').close();
+      if (pendingUndoReq && typeof pendingUndoReq.decline === 'function') pendingUndoReq.decline();
       pendingUndoReq = null;
     });
 
@@ -1767,27 +1909,38 @@
       btn.addEventListener('click', () => {
         for (const b of document.querySelectorAll('#modeSegRow .seg-btn')) b.classList.toggle('active', b === btn);
         const m = btn.dataset.mode;
-        $('p2pLobbyBox').hidden = m !== 'p2p';
         if (m === 'local' && prefs.seatTypes.filter(x => x !== 'ai').length < 2) {
           prefs.seatTypes = ['human', 'human', 'human', 'human'];
-          renderSeatConfig();
         } else if (m === 'solo') {
           prefs.seatTypes = ['human', 'ai', 'ai', 'ai'];
-          renderSeatConfig();
         }
+        syncRuleControls();
       });
     }
     for (const btn of document.querySelectorAll('#presetSegRow .seg-btn')) {
       btn.addEventListener('click', () => {
-        for (const b of document.querySelectorAll('#presetSegRow .seg-btn')) b.classList.toggle('active', b === btn);
         const pr = Core.RULE_PRESETS[btn.dataset.preset] || Core.RULE_PRESETS.classic;
         $('rRuleMode').value = pr.mode;
         $('rStackTwos').checked = pr.stackTwos;
         $('rSpadeQ5').checked = pr.spadeQ5;
+        syncRuleControls();
       });
     }
+    $('rRuleMode').addEventListener('change', syncRuleControls);
+    $('rStackTwos').addEventListener('change', syncRuleControls);
+    $('rSpadeQ5').addEventListener('change', syncRuleControls);
     $('rPlayerCount').addEventListener('change', renderSeatConfig);
     $('applyModeBtn').addEventListener('click', applyModeFromDialog);
+
+    // Room invitation dialog (?room=XXXX)
+    $('inviteJoinBtn').addEventListener('click', () => {
+      if ($('inviteDialog').open) $('inviteDialog').close();
+      joinP2PRoom(false);
+    });
+    $('inviteSpectateBtn').addEventListener('click', () => {
+      if ($('inviteDialog').open) $('inviteDialog').close();
+      joinP2PRoom(true);
+    });
 
     // P2P buttons
     $('createRoomBtn').addEventListener('click', createP2PRoom);
@@ -1838,6 +1991,7 @@
       matchScores = state.matchScores.slice();
       activePuzzleId = null;
       selectedCard = null;
+      actionFeedLog = [];
       undoStack = [];
       redoStack = [];
       resultDismissed = false;
@@ -1845,6 +1999,7 @@
       showToast(t('recordLoaded'));
       $('ioDialog').close();
       renderAll();
+      if (state.phase !== 'ended') maybeScheduleAI();
     });
 
     $('puzzleBtn').addEventListener('click', openPuzzleDialog);
@@ -1894,10 +2049,21 @@
     }
     applyLanguage();
 
-    // Pre-fill room code if opened via ?room=XXXX
-    const roomParam = new URLSearchParams(location.search).get('room');
+    // Show debug transport selector only when ?debug=1 is present
+    const params = new URLSearchParams(location.search);
+    if (params.get('debug') === '1' && $('p2pTransportRow')) {
+      $('p2pTransportRow').hidden = false;
+    }
+
+    // Pre-fill room code and show direct join invitation modal when opened via ?room=XXXX
+    const roomParam = params.get('room');
     if (roomParam && $('joinRoomInput')) {
-      $('joinRoomInput').value = roomParam.toUpperCase().slice(0, 4);
+      const cleanCode = P2P ? P2P.normalizeRoomCode(roomParam) : roomParam.toUpperCase().slice(0, 4);
+      $('joinRoomInput').value = cleanCode;
+      if (P2P && cleanCode.length === 4 && params.get('noinvite') !== '1' && $('inviteDialog')) {
+        $('inviteDesc').textContent = t('inviteDesc', { code: cleanCode });
+        $('inviteDialog').showModal();
+      }
     }
     void p2pDisconnectedNotice;
     void mpLookup;

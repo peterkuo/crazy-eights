@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f4f1e8">
-  <meta name="description" content="Crazy Eights Classic — 2–4 player shedding card game with Classic &amp; Action variants (2/J/Q/♠Q), suit-void tracker, Lv.1–6 CRN AI, real-time evaluation, 10 endgame puzzles, zero-trust Mental Poker P2P, and offline HTML.">
+  <meta name="description" content="Crazy Eights Classic — 2–4 player shedding card game with Classic &amp; Action variants (2/J/Q/♠Q), suit-void tracker, Lv.1–6 CRN AI, real-time evaluation, 10 endgame puzzles, online P2P rooms, and offline HTML.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Crazy Eights Classic">
-  <meta property="og:description" content="Play 2–4 player Crazy Eights with Classic &amp; Action variants, wild 8 suit-lock tracker, Lv.1–6 AI, 10 puzzles, and zero-trust Mental Poker P2P.">
+  <meta property="og:description" content="Play 2–4 player Crazy Eights with Classic &amp; Action variants, wild 8 suit-lock tracker, Lv.1–6 AI, 10 puzzles, and online P2P rooms.">
   <title>Crazy Eights Classic</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
@@ -36,7 +36,7 @@
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Crazy Eights</h1>
         <span id="modeBadge" class="mode-badge" data-text="modeSolo">Solo vs AI</span>
-        <span id="version" class="version-tag" dir="ltr">v001 by TaiOne</span>
+        <span id="version" class="version-tag" dir="ltr">v002 by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
@@ -103,6 +103,7 @@
 
             <div class="arena-status">
               <div id="turnBanner" class="turn-banner" role="status" aria-live="polite">Your turn</div>
+              <div id="actionFeed" class="action-feed" aria-live="polite" hidden></div>
               <div id="mobileEvalBar" class="mobile-eval-bar" hidden></div>
             </div>
           </div>
@@ -110,7 +111,10 @@
           <!-- Puzzle Goal Banner -->
           <div id="puzzleBanner" class="puzzle-banner" hidden>
             <span id="puzzleTitle"></span>
-            <button id="puzzleHintBtn" type="button" class="mini-btn" data-text="hint">Hint</button>
+            <div class="puzzle-actions">
+              <button id="puzzleRetryBtn" type="button" class="mini-btn" data-text="retryPuzzle">↺ Retry</button>
+              <button id="puzzleHintBtn" type="button" class="mini-btn" data-text="hint">Hint</button>
+            </div>
           </div>
 
           <!-- Contextual Suit Picker Bar (playing an 8 or starter 8 suit choice) -->
@@ -299,7 +303,7 @@
             <button id="joinRoomBtn" type="button" class="act-btn" data-text="joinRoom">Join</button>
             <button id="spectateBtn" type="button" class="act-btn subtle" data-text="spectate">Spectate</button>
           </div>
-          <div class="field-row">
+          <div class="field-row" id="p2pTransportRow" hidden>
             <label for="p2pTransportSelect" data-text="transportLabel">Transport</label>
             <select id="p2pTransportSelect" class="ctrl-select">
               <option value="webrtc" data-text="transportWebrtc">WebRTC (PeerJS Cloud)</option>
@@ -487,9 +491,25 @@
       <footer class="help-footer">
         <p data-text="author"></p>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=crazy-eights&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report an issue / feedback</a>
+        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=crazy-eights&amp;v=v002&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report an issue / feedback</a>
         <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
       </footer>
+    </div>
+  </dialog>
+
+  <!-- Room Invitation Dialog (?room=XXXX direct entry) -->
+  <dialog id="inviteDialog" class="modal-dialog" aria-labelledby="inviteTitle">
+    <div class="dialog-head">
+      <h2 id="inviteTitle" data-text="inviteTitle">Room Invitation</h2>
+      <button type="button" class="icon-btn dialog-close" data-close="inviteDialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-scroll">
+      <p id="inviteDesc" class="hint-note"></p>
+    </div>
+    <div class="modal-actions wrap">
+      <button id="inviteJoinBtn" type="button" class="act-btn primary" data-text="joinRoom">Join</button>
+      <button id="inviteSpectateBtn" type="button" class="act-btn" data-text="spectate">Spectate</button>
+      <button type="button" class="act-btn subtle" data-close="inviteDialog" data-text="playSoloInstead">Play Solo</button>
     </div>
   </dialog>
 

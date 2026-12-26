@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f4f1e8">
-  <meta name="description" content="Crazy Eights Classic — 2–4 player shedding card game with Classic &amp; Action variants (2/J/Q/♠Q), suit-void tracker, Lv.1–6 CRN AI, real-time evaluation, 10 endgame puzzles, zero-trust Mental Poker P2P, and offline HTML.">
+  <meta name="description" content="Crazy Eights Classic — 2–4 player shedding card game with Classic &amp; Action variants (2/J/Q/♠Q), suit-void tracker, Lv.1–6 CRN AI, real-time evaluation, 10 endgame puzzles, online P2P rooms, and offline HTML.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Crazy Eights Classic">
-  <meta property="og:description" content="Play 2–4 player Crazy Eights with Classic &amp; Action variants, wild 8 suit-lock tracker, Lv.1–6 AI, 10 puzzles, and zero-trust Mental Poker P2P.">
+  <meta property="og:description" content="Play 2–4 player Crazy Eights with Classic &amp; Action variants, wild 8 suit-lock tracker, Lv.1–6 AI, 10 puzzles, and online P2P rooms.">
   <title>Crazy Eights Classic</title>
   <meta name="robots" content="noindex">
   <style>
@@ -335,8 +335,9 @@ html[data-felt="linen"] .center-arena { background: rgba(255, 255, 255, 0.30); }
   border-radius: 8px;
   transition: transform 0.12s;
 }
-.pile-btn:hover:not(:disabled) { transform: translateY(-3px); }
-.pile-btn:disabled { cursor: default; opacity: 0.78; }
+.pile-btn:hover:not(:disabled):not(.cannot-draw) { transform: translateY(-3px); }
+.pile-btn:disabled, .pile-btn.cannot-draw { opacity: 0.76; }
+.pile-btn.cannot-draw { cursor: pointer; }
 .pile-btn.pulse-draw .stock-back {
   border-color: var(--gold);
   box-shadow: 0 0 0 3px rgba(229, 184, 85, 0.5), 3px 3px 0 rgba(0, 0, 0, 0.25);
@@ -468,6 +469,21 @@ html[data-felt="linen"] .dir-badge.ccw { color: #7a4b00; }
   font-weight: 700;
   text-align: center;
 }
+.action-feed {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--felt-chip);
+  border: 1px solid var(--felt-border);
+  color: #fde3a0;
+  max-width: 100%;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-felt="linen"] .action-feed { color: #7a4b00; }
 .mobile-eval-bar {
   font-size: 0.76rem;
   padding: 3px 10px;
@@ -490,6 +506,7 @@ html[data-felt="linen"] .dir-badge.ccw { color: #7a4b00; }
   border: 1px solid var(--gold);
   font-size: 0.78rem;
 }
+.puzzle-actions { display: inline-flex; gap: 5px; flex-shrink: 0; }
 
 /* Suit Picker Contextual Bar (Playing 8 / Starter 8) */
 .action-choice-bar {
@@ -661,6 +678,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 .table-felt .act-btn.penalty-draw { background: #c0392b; color: #fff; border-color: #ff9c91; }
 .table-felt .act-btn { background: rgba(251, 249, 244, 0.92); color: #2c2a26; }
 .act-btn.subtle { opacity: 0.88; }
+.act-btn.is-muted { opacity: 0.56; }
 .act-btn:disabled { opacity: 0.42; cursor: not-allowed; }
 .act-btn.large { min-height: 52px; padding: 0 24px; font-size: 1rem; }
 
@@ -774,6 +792,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
   white-space: nowrap;
 }
 .mini-btn:hover { background: var(--surface-2); }
+.mini-btn.confirm-danger { background: #c0392b; color: #fff; border-color: #a93226; }
 
 .panel-score { flex: 0 0 auto; }
 .scoreboard-grid {
@@ -1277,23 +1296,24 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 @media (max-width: 959px) {
   .topbar {
     flex-wrap: wrap;
-    padding: 4px 8px 5px;
-    gap: 4px;
+    padding: 3px 8px 4px;
+    gap: 3px;
   }
-  .brand-row { gap: 6px; max-width: 100%; }
-  .app-title { font-size: 0.96rem; }
+  .brand-row { gap: 5px; max-width: 100%; }
+  .app-title { font-size: 0.94rem; }
   .top-controls { gap: 4px; width: 100%; justify-content: flex-end; }
-  .level-select { min-width: 68px; font-size: 0.78rem; height: 32px; }
+  .level-select { min-width: 66px; font-size: 0.78rem; height: 32px; }
   .lang-select { min-width: 7.4rem; font-size: 0.78rem; height: 32px; white-space: nowrap; }
   .icon-btn { width: 32px; height: 32px; min-width: 32px; }
 
   .workspace {
     grid-template-columns: minmax(0, 1fr);
-    padding: 4px 6px 6px;
+    padding: 3px 5px 4px;
     gap: 0;
   }
   .mobile-tabs { display: grid; }
-  .mobile-quick-bar { display: grid; }
+  .mobile-quick-bar { display: grid; gap: 3px; margin-top: 0; }
+  .mq-btn { min-height: 32px; font-size: 0.71rem; }
   .side-tabs, .side-toolbar { display: none; }
 
   .workspace[data-tab="table"] .pane-side { display: none; }
@@ -1316,23 +1336,28 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
   .workspace[data-tab="eval"] .panel-record { display: none; }
   .workspace[data-tab="eval"] .panel-eval { display: flex; }
 
-  .table-felt { padding: 6px 7px 7px; gap: 5px; }
-  .opp-seats { gap: 4px; min-height: 36px; }
-  .seat-chip { padding: 3px 6px; font-size: 0.71rem; gap: 3px; }
+  .table-felt { padding: 5px 6px 6px; gap: 4px; }
+  .opp-seats { gap: 4px; min-height: 32px; }
+  .seat-chip { padding: 2px 6px; font-size: 0.7rem; gap: 3px; }
   .seat-name { max-width: 56px; }
+  .center-arena { padding: 8px 6px; gap: 5px; }
   .arena-grid {
-    grid-template-columns: minmax(58px, 76px) minmax(98px, 126px) minmax(58px, 76px);
+    grid-template-columns: minmax(56px, 74px) minmax(94px, 122px) minmax(56px, 74px);
     gap: 8px;
   }
-  .pile-stack { width: 54px; height: 78px; }
-  .last-played-slot { width: 58px; height: 84px; }
-  .suit-hub { min-width: 98px; padding: 8px 8px; }
-  .suit-ring { width: 54px; height: 54px; }
-  .active-suit-icon { width: 34px; height: 34px; }
-  .player-hand { min-height: 98px; gap: 3px; justify-content: flex-start; padding: 14px 2px 4px; }
+  .pile-stack { width: 52px; height: 74px; }
+  .last-played-slot { width: 56px; height: 80px; }
+  .suit-hub { min-width: 94px; padding: 6px 8px; gap: 3px; }
+  .suit-ring { width: 50px; height: 50px; }
+  .active-suit-icon { width: 32px; height: 32px; }
+  .self-zone { gap: 4px; }
+  .player-hand { min-height: 94px; gap: 0; justify-content: safe center; padding: 14px 8px 4px; }
   .card-btn { width: 62px; height: 90px; }
+  .card-btn + .card-btn { margin-left: -18px; }
+  .card-btn:hover:not(:disabled), .card-btn.selected { z-index: 6; }
+  .eff-pip { font-size: 0.56rem; padding: 0 4px; bottom: -4px; right: 0; }
   .hand-actions { gap: 4px; }
-  .act-btn { padding: 0 8px; font-size: 0.8rem; min-height: 40px; flex: 1 1 0; }
+  .act-btn { padding: 0 8px; font-size: 0.8rem; min-height: 44px; flex: 1 1 0; }
   .dm-cell { font-size: 0.58rem; min-height: 20px; }
   .dm-row { grid-template-columns: 16px repeat(13, minmax(0, 1fr)); gap: 1px; }
 }
@@ -1349,7 +1374,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Crazy Eights</h1>
         <span id="modeBadge" class="mode-badge" data-text="modeSolo">Solo vs AI</span>
-        <span id="version" class="version-tag" dir="ltr">v001 by TaiOne</span>
+        <span id="version" class="version-tag" dir="ltr">v002 by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
@@ -1416,6 +1441,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
 
             <div class="arena-status">
               <div id="turnBanner" class="turn-banner" role="status" aria-live="polite">Your turn</div>
+              <div id="actionFeed" class="action-feed" aria-live="polite" hidden></div>
               <div id="mobileEvalBar" class="mobile-eval-bar" hidden></div>
             </div>
           </div>
@@ -1423,7 +1449,10 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
           <!-- Puzzle Goal Banner -->
           <div id="puzzleBanner" class="puzzle-banner" hidden>
             <span id="puzzleTitle"></span>
-            <button id="puzzleHintBtn" type="button" class="mini-btn" data-text="hint">Hint</button>
+            <div class="puzzle-actions">
+              <button id="puzzleRetryBtn" type="button" class="mini-btn" data-text="retryPuzzle">↺ Retry</button>
+              <button id="puzzleHintBtn" type="button" class="mini-btn" data-text="hint">Hint</button>
+            </div>
           </div>
 
           <!-- Contextual Suit Picker Bar (playing an 8 or starter 8 suit choice) -->
@@ -1612,7 +1641,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
             <button id="joinRoomBtn" type="button" class="act-btn" data-text="joinRoom">Join</button>
             <button id="spectateBtn" type="button" class="act-btn subtle" data-text="spectate">Spectate</button>
           </div>
-          <div class="field-row">
+          <div class="field-row" id="p2pTransportRow" hidden>
             <label for="p2pTransportSelect" data-text="transportLabel">Transport</label>
             <select id="p2pTransportSelect" class="ctrl-select">
               <option value="webrtc" data-text="transportWebrtc">WebRTC (PeerJS Cloud)</option>
@@ -1798,9 +1827,25 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre></details>
-        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=crazy-eights&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report an issue / feedback</a>
+        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=crazy-eights&amp;v=v002&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report an issue / feedback</a>
         <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
       </footer>
+    </div>
+  </dialog>
+
+  <!-- Room Invitation Dialog (?room=XXXX direct entry) -->
+  <dialog id="inviteDialog" class="modal-dialog" aria-labelledby="inviteTitle">
+    <div class="dialog-head">
+      <h2 id="inviteTitle" data-text="inviteTitle">Room Invitation</h2>
+      <button type="button" class="icon-btn dialog-close" data-close="inviteDialog" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-scroll">
+      <p id="inviteDesc" class="hint-note"></p>
+    </div>
+    <div class="modal-actions wrap">
+      <button id="inviteJoinBtn" type="button" class="act-btn primary" data-text="joinRoom">Join</button>
+      <button id="inviteSpectateBtn" type="button" class="act-btn" data-text="spectate">Spectate</button>
+      <button type="button" class="act-btn subtle" data-close="inviteDialog" data-text="playSoloInstead">Play Solo</button>
     </div>
   </dialog>
 
@@ -1819,7 +1864,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 /*
@@ -1889,7 +1934,7 @@ const RELEASE = 'v001';
     spadeQ5Msg: '{name} draws 5 from ♠Q!',
     voidShort: 'Void',
     staleDrawTag: 'drew',
-    cryptoVerified: 'SRA Verified',
+    cryptoVerified: 'Host Dealt (Local SRA)',
     hostAiNote: 'AI runs on host',
     emptyHandWin: 'Out of cards first!',
     stalemateWin: 'Blocked game — lowest hand points wins!',
@@ -1947,14 +1992,14 @@ const RELEASE = 'v001';
     assistOff: 'Off',
     assistAll: 'All players',
     assistSeat0: 'Seat 1 only',
-    p2pCryptoNote: 'Zero-trust Mental Poker (SRA) deal + progressive draw pile + discard reshuffle proof. AI seats run transparently on the host device.',
+    p2pCryptoNote: 'The host deals and validates the deck locally with SRA before syncing each seat’s private hand over WebRTC. AI seats run on the host device.',
     createRoom: 'Create Room',
     joinRoom: 'Join',
     spectate: 'Spectate',
     transportLabel: 'Transport',
     transportWebrtc: 'WebRTC (PeerJS Cloud)',
     transportLocal: 'Same-Browser Tabs',
-    leaveToAi: 'Leave (Handover Keys to AI)',
+    leaveToAi: 'Leave (Handover Seat to AI)',
     disconnect: 'Close Room',
     ruleVariants: 'Rule Variants',
     presetClassic: 'Classic',
@@ -2013,11 +2058,22 @@ const RELEASE = 'v001';
     shareDescDefault: 'Share Crazy Eights Classic or scan QR on phone.',
     shareDescRoom: 'Room {code} — scan QR or share link to join or spectate.',
     shareDescPuzzle: 'Share this endgame puzzle link & QR.',
+    shareDescResult: 'Round complete: {winner} wins (+{pts} pts). Share link or copy record.',
+    inviteTitle: 'Room Invitation',
+    inviteDesc: 'You were invited to room {code}. Join as a player or watch as a spectator?',
+    playSoloInstead: 'Play Solo',
+    retryPuzzle: '↺ Retry',
+    mustPlayToast: 'You have a playable card (including Wild 8) — play it first',
+    cancelWild: 'Cancel 8',
+    undoDeclined: 'Undo request was declined',
+    undoAccepted: 'Undo accepted',
+    hostOnlyNewRound: 'Only the room host can start a new round',
+    confirmResetScores: 'Confirm?',
     roomCreated: 'Room {code} ready',
     roomInvalid: 'Enter a 4-character room code',
     spectatorReadOnly: 'Spectator mode is read-only',
-    leftToAiMsg: 'Left room & handed remaining keys to AI',
-    peerDisconnected: 'Player disconnected — 90s reconnect window',
+    leftToAiMsg: 'Left room — seat handed over to AI',
+    peerDisconnected: 'Player disconnected — host AI took over the seat',
     puzzleLoad: 'Load',
     puzzleSolved: 'Puzzle solved!',
     puzzleTryAgain: 'Not the best move — try again or tap Hint',
@@ -2065,7 +2121,7 @@ const RELEASE = 'v001';
     helpScoring: '<strong>Scoring:</strong> First player to empty their hand scores all opponents’ remaining points: <strong>8 = 50</strong>, <strong>10/J/Q/K = 10</strong>, <strong>A = 1</strong>, <strong>2–9 = face value</strong>. Supports Single Round, First to 100, or First to 200.',
     helpUndo: '<strong>Undo Rule:</strong> Against AI, undo is always accepted immediately. Between human players (Pass & Play or P2P), undo sends a request that the opponent may accept or decline. Controls use <strong>↶ Undo │ ↷ Forward</strong>.',
     helpEval: '<strong>Tracker & ◎ Eval:</strong> The Tracker highlights remaining <strong>Wild 8s</strong>, action cards, and exposed opponent suit voids. Enable <strong>◎ Eval</strong> for win odds, best suit for 8, and tactical advice (computed strictly from visible info).',
-    helpCrypto: '<strong>Mental Poker P2P:</strong> Online rooms use 257-bit SRA commutative encryption with Mode A private deals, Mode B progressive stock draws, discard reshuffle proofs, and post-round verification. AI seats run transparently on the host device.',
+    helpCrypto: '<strong>Online P2P Rooms:</strong> Host deals and verifies the deck locally with 257-bit SRA, then syncs each player’s private hand over WebRTC (up to 8 read-only spectators). AI seats and disconnected seats are handled by the host.',
     helpLeisure: '<strong>Pure Casual Play:</strong> Virtual points only — zero real money, wagering, deposits, or gambling links. Works offline via single-file HTML.',
     checkUpdate: 'Check for updates and install',
     updates: 'Installed apps update manually. Tap Check for updates and install to pull the newest release.',
@@ -2147,7 +2203,7 @@ const RELEASE = 'v001';
     spadeQ5Msg: '{name} 中了 ♠Q 罰抽 5 張！',
     voidShort: '缺',
     staleDrawTag: '曾抽',
-    cryptoVerified: '已通過加密驗牌',
+    cryptoVerified: '房主代發（本機 SRA）',
     hostAiNote: 'AI 座位由房主端代算',
     emptyHandWin: '率先出完手牌獲勝！',
     stalemateWin: '牌庫耗盡全員過牌，手牌點數最低者勝！',
@@ -2205,14 +2261,14 @@ const RELEASE = 'v001';
     assistOff: '關閉',
     assistAll: '全員開啟',
     assistSeat0: '僅 1 號位',
-    p2pCryptoNote: '採用零信任 Mental Poker（SRA 加密）發牌、逐張翻開補抽牌庫與棄牌重洗驗牌；AI 座位由房主端透明代算。',
+    p2pCryptoNote: '由房主端以本機 SRA 驗證洗發牌，再透過 WebRTC 僅同步各座位私密手牌；AI 與斷線座位由房主端代算。',
     createRoom: '建立房間',
     joinRoom: '加入',
     spectate: '觀戰',
     transportLabel: '連線方式',
     transportWebrtc: 'WebRTC（PeerJS 雲端訊令）',
     transportLocal: '同瀏覽器多分頁測試',
-    leaveToAi: '主動離開（交金鑰給 AI 接手）',
+    leaveToAi: '主動離開（交由 AI 接手）',
     disconnect: '關閉房間',
     ruleVariants: '規則變體',
     presetClassic: '經典原版',
@@ -2271,11 +2327,22 @@ const RELEASE = 'v001';
     shareDescDefault: '分享瘋狂八點給朋友，或用手機掃描 QR。',
     shareDescRoom: '房號 {code} — 掃描 QR 或分享連結加入／觀戰。',
     shareDescPuzzle: '分享這題瘋狂八點殘局連結與 QR。',
+    shareDescResult: '本局結束：{winner} 獲勝（+{pts} 分）。可分享連結或複製牌譜。',
+    inviteTitle: '受邀加入房間',
+    inviteDesc: '朋友邀請你加入房間 {code}，要直接入座還是先觀戰？',
+    playSoloInstead: '先玩單機',
+    retryPuzzle: '↺ 重試',
+    mustPlayToast: '手上有可出的牌（含萬用 8），請先出牌',
+    cancelWild: '取消 8',
+    undoDeclined: '對方拒絕了悔棋請求',
+    undoAccepted: '對方已同意悔棋',
+    hostOnlyNewRound: '僅房主可以開新局',
+    confirmResetScores: '確定歸零？',
     roomCreated: '房間 {code} 已建立',
     roomInvalid: '請輸入 4 碼房號',
     spectatorReadOnly: '觀戰模式為唯讀，無法操作',
-    leftToAiMsg: '已主動離開並交出金鑰由 AI 接手',
-    peerDisconnected: '玩家斷線，保留 90 秒重連視窗',
+    leftToAiMsg: '已主動離開，座位交由 AI 接手',
+    peerDisconnected: '玩家斷線，已由房主端 AI 接手',
     puzzleLoad: '挑戰',
     puzzleSolved: '答對！精彩的一手！',
     puzzleTryAgain: '還有更好的解法，再試一次或看提示',
@@ -2323,7 +2390,7 @@ const RELEASE = 'v001';
     helpScoring: '<strong>計分規則：</strong>先出完手牌者獲得其餘玩家剩餘點數總和：<strong>8 = 50 分</strong>、<strong>10/J/Q/K = 10 分</strong>、<strong>A = 1 分</strong>、<strong>2–9 = 面額</strong>。支援單局與累計 100／200 分制。',
     helpUndo: '<strong>悔棋規則：</strong>打電腦隨時無條件同意悔棋；真人之間（同機／P2P）採請求→接受／拒絕。按鈕統一為 <strong>↶ 悔棋 │ ↷ 前進</strong>。',
     helpEval: '<strong>記牌與 ◎ 評估：</strong>記牌表高亮剩餘 <strong>萬用 8</strong>、功能牌與各家暴露缺門；開啟 <strong>◎ 評估</strong> 可看勝率、出 8 最佳花色與建議（嚴守僅依公開資訊運算）。',
-    helpCrypto: '<strong>Mental Poker 加密對戰：</strong>線上房採用 257-bit SRA 可交換加密，支援一次發牌、逐張翻開補抽與棄牌重洗驗牌；AI 座位由房主端透明代算。',
+    helpCrypto: '<strong>線上 P2P 房間：</strong>由房主端以 257-bit SRA 驗證洗發牌，再透過 WebRTC 僅同步各座位私密手牌（支援最多 8 人唯讀觀戰）；AI 與斷線座位由房主端代算。',
     helpLeisure: '<strong>純休閒零賭博：</strong>本遊戲僅使用虛擬分數，無任何真實金錢、儲值、兌換或賭博導流。下載單檔 HTML 後即可離線遊玩。',
     checkUpdate: '檢查更新並安裝',
     updates: '主畫面安裝版採手動更新。點擊「檢查更新並安裝」即可取得最新版。',
@@ -2405,7 +2472,7 @@ const RELEASE = 'v001';
     spadeQ5Msg: '{name} 中了 ♠Q 罚抽 5 张！',
     voidShort: '缺',
     staleDrawTag: '曾抽',
-    cryptoVerified: '已通过加密验牌',
+    cryptoVerified: '房主代发（本机 SRA）',
     hostAiNote: 'AI 座位由房主端代算',
     emptyHandWin: '率先出完手牌获胜！',
     stalemateWin: '牌库耗尽全员过牌，手牌点数最低者胜！',
@@ -2463,14 +2530,14 @@ const RELEASE = 'v001';
     assistOff: '关闭',
     assistAll: '全员开启',
     assistSeat0: '仅 1 号位',
-    p2pCryptoNote: '采用零信任 Mental Poker（SRA 加密）发牌、逐张翻开补抽牌库与弃牌重洗验牌；AI 座位由房主端透明代算。',
+    p2pCryptoNote: '由房主端以本机 SRA 验证洗发牌，再通过 WebRTC 仅同步各座位私密手牌；AI 与断线座位由房主端代算。',
     createRoom: '创建房间',
     joinRoom: '加入',
     spectate: '观战',
     transportLabel: '连接方式',
     transportWebrtc: 'WebRTC（PeerJS 云端信令）',
     transportLocal: '同浏览器多标签页测试',
-    leaveToAi: '主动离开（交密钥给 AI 接手）',
+    leaveToAi: '主动离开（交由 AI 接手）',
     disconnect: '关闭房间',
     ruleVariants: '规则变体',
     presetClassic: '经典原版',
@@ -2529,11 +2596,22 @@ const RELEASE = 'v001';
     shareDescDefault: '分享疯狂八点给朋友，或用手机扫描 QR。',
     shareDescRoom: '房号 {code} — 扫描 QR 或分享链接加入／观战。',
     shareDescPuzzle: '分享这题疯狂八点残局链接与 QR。',
+    shareDescResult: '本局结束：{winner} 获胜（+{pts} 分）。可分享链接或复制牌谱。',
+    inviteTitle: '受邀加入房间',
+    inviteDesc: '朋友邀请你加入房间 {code}，要直接入座还是先观战？',
+    playSoloInstead: '先玩单机',
+    retryPuzzle: '↺ 重试',
+    mustPlayToast: '手上有可出的牌（含万能 8），请先出牌',
+    cancelWild: '取消 8',
+    undoDeclined: '对方拒绝了悔棋请求',
+    undoAccepted: '对方已同意悔棋',
+    hostOnlyNewRound: '仅房主可以开新局',
+    confirmResetScores: '确定归零？',
     roomCreated: '房间 {code} 已创建',
     roomInvalid: '请输入 4 位房号',
     spectatorReadOnly: '观战模式为只读，无法操作',
-    leftToAiMsg: '已主动离开并交出密钥由 AI 接手',
-    peerDisconnected: '玩家断线，保留 90 秒重连窗口',
+    leftToAiMsg: '已主动离开，座位交由 AI 接手',
+    peerDisconnected: '玩家断线，已由房主端 AI 接手',
     puzzleLoad: '挑战',
     puzzleSolved: '答对！精彩的一手！',
     puzzleTryAgain: '还有更好的解法，再试一次或看提示',
@@ -2581,7 +2659,7 @@ const RELEASE = 'v001';
     helpScoring: '<strong>计分规则：</strong>先出完手牌者获得其余玩家剩余点数总和：<strong>8 = 50 分</strong>、<strong>10/J/Q/K = 10 分</strong>、<strong>A = 1 分</strong>、<strong>2–9 = 面额</strong>。',
     helpUndo: '<strong>悔棋规则：</strong>打电脑随时无条件同意悔棋；真人之间采请求→接受／拒绝。按钮统一为 <strong>↶ 悔棋 │ ↷ 前进</strong>。',
     helpEval: '<strong>记牌与 ◎ 评估：</strong>记牌表高亮剩余 <strong>万能 8</strong>、功能牌与各家暴露缺门；开启 <strong>◎ 评估</strong> 可看胜率、出 8 最佳花色与建议。',
-    helpCrypto: '<strong>Mental Poker 加密对战：</strong>在线房采用 257-bit SRA 可交换加密，支持一次发牌、逐张翻开补抽与弃牌重洗验牌。',
+    helpCrypto: '<strong>在线 P2P 房间：</strong>由房主端以 257-bit SRA 验证洗发牌，再通过 WebRTC 仅同步各座位私密手牌；AI 与断线座位由房主端代算。',
     helpLeisure: '<strong>纯休闲零赌博：</strong>本游戏仅使用虚拟分数，无任何真实金钱、充值或赌博导流。下载单档 HTML 后即可离线游玩。',
     checkUpdate: '检查更新并安装',
     updates: '主画面安装版采用手动更新。点击“检查更新并安装”即可获取最新版。',
@@ -6035,6 +6113,9 @@ const RELEASE = 'v001';
   let resultDismissed = false;
   let cryptoProofStatus = null; // null | 'verified' | 'failed'
   let matchScores = [0, 0, 0, 0];
+  let actionFeedLog = [];
+  let resetScoreArmed = false;
+  let resetScoreTimer = null;
 
   // P2P runtime
   let p2pNet = null;
@@ -6274,12 +6355,17 @@ const RELEASE = 'v001';
   }
 
   function canUndoNow() {
-    if (!state || undoStack.length === 0) return false;
+    if (!state) return false;
     if (p2pNet && p2pRole === 'spectator') return false;
-    return true;
+    if (p2pNet && !p2pIsHost) return Array.isArray(state.history) && state.history.length > 0;
+    return undoStack.length > 0;
   }
 
   function startNewRound(opts) {
+    if (p2pNet && !p2pIsHost) {
+      showToast(t('hostOnlyNewRound'));
+      return;
+    }
     const o = opts || {};
     clearTimeout(aiTimer);
     activePuzzleId = null;
@@ -6287,6 +6373,7 @@ const RELEASE = 'v001';
     lastEval = null;
     resultDismissed = false;
     cryptoProofStatus = null;
+    actionFeedLog = [];
     undoStack = [];
     redoStack = [];
     if (o.resetMatch) matchScores = new Array(prefs.playerCount).fill(0);
@@ -6385,7 +6472,8 @@ const RELEASE = 'v001';
           type: 'state_sync',
           state: Core.makeVisibleState(state, -1),
           cryptoStatus: cryptoProofStatus,
-          rules: prefs.rules
+          rules: prefs.rules,
+          assistPolicy: prefs.assistPolicy
         });
       } else {
         const seat = p2pPeerSeats.has(peerId) ? p2pPeerSeats.get(peerId) : -1;
@@ -6394,7 +6482,8 @@ const RELEASE = 'v001';
           state: Core.makeVisibleState(state, seat),
           assignedSeat: seat,
           cryptoStatus: cryptoProofStatus,
-          rules: prefs.rules
+          rules: prefs.rules,
+          assistPolicy: prefs.assistPolicy
         });
       }
     }
@@ -6430,27 +6519,41 @@ const RELEASE = 'v001';
       return false;
     }
     if (res.deduped || res.stale) return false;
+
+    if (activePuzzleId && seat === 0 && !o.fromAI) {
+      if (!Core.checkPuzzleGoal(activePuzzleId, action)) {
+        selectedCard = null;
+        renderSelfAndHand();
+        renderSuitPickerBar();
+        renderActionButtons();
+        showToast(t('puzzleTryAgain'));
+        return false;
+      }
+      showToast(t('puzzleSolved'));
+    }
+
     if (!o.skipUndo) pushUndoSnapshot();
     state = res.state;
     selectedCard = null;
     lastEval = null;
 
-    if (activePuzzleId && seat === 0 && !o.fromAI) {
-      if (Core.checkPuzzleGoal(activePuzzleId, action)) {
-        showToast(t('puzzleSolved'));
-      } else {
-        showToast(t('puzzleTryAgain'));
-      }
-    }
-
-    // Notice for drew-and-passed / skip / reverse / Spade Q
+    // Notice for drew-and-passed / skip / reverse / Spade Q (also kept in actionFeedLog so rapid AI turns don't overwrite)
+    if (!o.fromAI) actionFeedLog = [];
     const note = state.lastActionNote;
-    if (note && !o.silent) {
-      if (note.kind === 'drawPass') showToast(t('drewPassed', { name: seatDisplayName(note.seat) }));
-      else if (note.kind === 'skip') showToast(t('skippedMsg', { name: seatDisplayName(note.skippedSeat) }));
-      else if (note.kind === 'reverse') showToast(t('reversedMsg'));
-      else if (note.kind === 'spadeQ5') showToast(t('spadeQ5Msg', { name: seatDisplayName(note.victim) }));
-      else if (note.kind === 'drawPlayable' && isHumanSeat(note.seat)) showToast(t('drewPlayablePrompt'));
+    if (note) {
+      let noteMsg = '';
+      if (note.kind === 'drawPass') noteMsg = t('drewPassed', { name: seatDisplayName(note.seat) });
+      else if (note.kind === 'skip') noteMsg = t('skippedMsg', { name: seatDisplayName(note.skippedSeat) });
+      else if (note.kind === 'reverse') noteMsg = t('reversedMsg');
+      else if (note.kind === 'spadeQ5') noteMsg = t('spadeQ5Msg', { name: seatDisplayName(note.victim) });
+      else if (note.kind === 'drawPlayable' && isHumanSeat(note.seat)) noteMsg = t('drewPlayablePrompt');
+      if (noteMsg) {
+        if (note.kind !== 'drawPlayable') {
+          actionFeedLog.push(noteMsg);
+          if (actionFeedLog.length > 2) actionFeedLog.shift();
+        }
+        if (!o.silent && (!o.fromAI || note.kind === 'spadeQ5')) showToast(noteMsg);
+      }
     }
 
     if (state.phase === 'ended') {
@@ -6538,7 +6641,16 @@ const RELEASE = 'v001';
     // Human-to-Human consent rule (Pass & Play / P2P)
     const requester = seatDisplayName(viewerSeat() >= 0 ? viewerSeat() : 0);
     if (p2pNet) {
-      p2pNet.broadcast({ type: 'undo_req', fromSeat: p2pMySeat, name: requester });
+      if (p2pIsHost) {
+        // If no human peer is connected, undo locally immediately
+        if (p2pPeerSeats.size === 0) {
+          performSingleStepUndo();
+          return;
+        }
+        p2pNet.broadcast({ type: 'undo_req', fromSeat: p2pMySeat, name: requester });
+      } else {
+        p2pNet.sendTo(p2pNet.hostPeerId, { type: 'undo_req', fromSeat: p2pMySeat, name: requester });
+      }
       showToast(t('undoRequestTitle') + '…');
       return;
     }
@@ -6771,12 +6883,14 @@ const RELEASE = 'v001';
     reshuf.hidden = !state.reshuffleCount;
     if (state.reshuffleCount) reshuf.textContent = t('reshuffledN', { n: state.reshuffleCount });
 
-    const mustDraw = isMyTurnToAct() && state.phase === 'playing' && (
+    const myTurnPlaying = isMyTurnToAct() && state.phase === 'playing';
+    const mustDraw = myTurnPlaying && (
       state.pendingDraw > 0 || (Core.getPlayableCards(state, state.turn).length === 0 && Core.canDrawMore(state))
     );
     const drawBtn = $('drawPileBtn');
-    drawBtn.disabled = !mustDraw;
+    drawBtn.disabled = !myTurnPlaying;
     drawBtn.classList.toggle('pulse-draw', mustDraw);
+    drawBtn.classList.toggle('cannot-draw', myTurnPlaying && !mustDraw);
 
     const suit = state.activeSuit;
     const color = PC.suitColor(suit, prefs.fourColor);
@@ -6811,6 +6925,12 @@ const RELEASE = 'v001';
       banner.textContent = isHumanSeat(state.turn)
         ? t('playerTurn', { name: seatDisplayName(state.turn) })
         : t('aiThinking', { name: seatDisplayName(state.turn) });
+    }
+
+    const feedEl = $('actionFeed');
+    if (feedEl) {
+      feedEl.hidden = actionFeedLog.length === 0 || state.phase === 'ended';
+      feedEl.textContent = actionFeedLog.join(' · ');
     }
 
     const mBar = $('mobileEvalBar');
@@ -6927,9 +7047,11 @@ const RELEASE = 'v001';
           showToast(state.pendingDraw > 0 ? t('cannotStackToast') : t('emptySelectionToast'));
           return;
         }
-        if (isSelected && !isWild) {
+        if (!isWild) {
+          // Single-card shedding game: one tap plays normal legal cards immediately
           executeAction(state.turn, { type: 'play', card });
         } else {
+          // Wild 8 opens the 4-suit picker bar (tap again to cancel)
           selectedCard = isSelected ? null : card;
           renderSelfAndHand();
           renderSuitPickerBar();
@@ -6951,8 +7073,9 @@ const RELEASE = 'v001';
     $('mEvalBtn').setAttribute('aria-pressed', String(evalOn));
     $('evalToggleBtn').disabled = false;
     $('mEvalBtn').disabled = false;
-    $('newRoundBtn').disabled = false;
-    $('mNewBtn').disabled = false;
+    const isP2PGuest = Boolean(p2pNet && !p2pIsHost);
+    $('newRoundBtn').disabled = isP2PGuest;
+    $('mNewBtn').disabled = isP2PGuest;
     $('modeBtn').disabled = false;
     $('mModeBtn').disabled = false;
     $('sortBtn').textContent = prefs.sortMode === 'suit' ? t('sortRank') : t('sortSuit');
@@ -6962,33 +7085,40 @@ const RELEASE = 'v001';
     const hintBtn = $('hintBtn');
 
     if (!state || state.phase === 'ended' || !isMyTurnToAct() || state.phase === 'awaitStarterSuit') {
+      playBtn.hidden = true;
       playBtn.disabled = true;
       dpBtn.disabled = true;
-      dpBtn.classList.remove('penalty-draw');
+      dpBtn.classList.remove('penalty-draw', 'is-muted');
       dpBtn.textContent = t('drawBtn');
       hintBtn.disabled = !state || state.phase === 'ended' || !isMyTurnToAct();
       return;
     }
 
     const playable = Core.getPlayableCards(state, state.turn);
-    playBtn.disabled = !(selectedCard != null && Core.isCardPlayable(state, selectedCard) && Core.faceOf(selectedCard) !== Core.RANK_EIGHT);
+    const wildSelected = selectedCard != null && Core.faceOf(selectedCard) === Core.RANK_EIGHT && Core.isCardPlayable(state, selectedCard);
+    playBtn.hidden = !wildSelected;
+    playBtn.disabled = !wildSelected;
+    if (wildSelected) playBtn.textContent = t('cancelWild');
     hintBtn.disabled = false;
 
     if (state.pendingDraw > 0) {
       dpBtn.disabled = false;
       dpBtn.classList.add('penalty-draw');
+      dpBtn.classList.remove('is-muted');
       dpBtn.textContent = t('drawPenaltyBtn', { n: state.pendingDraw });
     } else if (state.turnPhase === 'postDraw') {
       dpBtn.disabled = false;
-      dpBtn.classList.remove('penalty-draw');
+      dpBtn.classList.remove('penalty-draw', 'is-muted');
       dpBtn.textContent = t('passBtn');
     } else if (playable.length === 0) {
       dpBtn.disabled = false;
-      dpBtn.classList.remove('penalty-draw');
+      dpBtn.classList.remove('penalty-draw', 'is-muted');
       dpBtn.textContent = Core.canDrawMore(state) ? t('drawBtn') : t('passBtn');
     } else {
-      dpBtn.disabled = true;
+      // Keep clickable so novices get clear feedback why drawing is blocked when holding a playable card (incl. Wild 8)
+      dpBtn.disabled = false;
       dpBtn.classList.remove('penalty-draw');
+      dpBtn.classList.add('is-muted');
       dpBtn.textContent = t('drawBtn');
     }
   }
@@ -7243,6 +7373,7 @@ const RELEASE = 'v001';
     }
 
     $('resultNextBtn').textContent = state.matchWinner != null ? t('newMatch') : t('newRound');
+    $('resultNextBtn').disabled = Boolean(p2pNet && !p2pIsHost);
   }
 
   function renderPassCurtain() {
@@ -7256,12 +7387,35 @@ const RELEASE = 'v001';
     $('curtainDesc').textContent = t('passCurtainDesc');
   }
 
+  function syncRuleControls() {
+    const activeModeBtn = document.querySelector('#modeSegRow .seg-btn.active');
+    const m = activeModeBtn ? activeModeBtn.dataset.mode : prefs.playMode;
+    $('p2pLobbyBox').hidden = m !== 'p2p';
+    $('seatConfigBox').hidden = m === 'solo';
+    if (m !== 'solo') renderSeatConfig();
+
+    const isClassic = $('rRuleMode').value === 'classic';
+    if (isClassic) {
+      $('rStackTwos').checked = false;
+      $('rSpadeQ5').checked = false;
+    }
+    $('rStackTwos').disabled = isClassic;
+    $('rSpadeQ5').disabled = isClassic;
+
+    let activePreset = '';
+    if (isClassic) activePreset = 'classic';
+    else if ($('rStackTwos').checked && $('rSpadeQ5').checked) activePreset = 'actionQ5';
+    else if ($('rStackTwos').checked && !$('rSpadeQ5').checked) activePreset = 'action';
+    for (const btn of document.querySelectorAll('#presetSegRow .seg-btn')) {
+      btn.classList.toggle('active', btn.dataset.preset === activePreset);
+    }
+  }
+
   // Mode dialog sync & seat configuration
   function openModeDialog() {
     for (const btn of document.querySelectorAll('#modeSegRow .seg-btn')) {
       btn.classList.toggle('active', btn.dataset.mode === prefs.playMode);
     }
-    $('p2pLobbyBox').hidden = prefs.playMode !== 'p2p';
     $('rPlayerCount').value = String(prefs.playerCount);
     $('assistPolicySelect').value = prefs.assistPolicy;
     $('rRuleMode').value = prefs.rules.mode;
@@ -7272,7 +7426,7 @@ const RELEASE = 'v001';
     $('rStackTwos').checked = Boolean(prefs.rules.stackTwos);
     $('rSpadeQ5').checked = Boolean(prefs.rules.spadeQ5);
     applyAppearance();
-    renderSeatConfig();
+    syncRuleControls();
     $('modeDialog').showModal();
   }
 
@@ -7402,9 +7556,25 @@ const RELEASE = 'v001';
             executeAction(seat, msg.action, { silent: true });
           }
         } else if (msg.type === 'undo_req') {
-          pendingUndoReq = { name: msg.name || 'Peer', apply: performSingleStepUndo };
+          pendingUndoReq = {
+            name: msg.name || 'Peer',
+            apply: () => {
+              performSingleStepUndo();
+              if (p2pNet) p2pNet.sendTo(fromPeer, { type: 'undo_resp', accepted: true });
+            },
+            decline: () => {
+              if (p2pNet) p2pNet.sendTo(fromPeer, { type: 'undo_resp', accepted: false });
+            }
+          };
           $('undoReqDesc').textContent = t('undoRequestDesc', { name: pendingUndoReq.name });
           $('undoReqDialog').showModal();
+        } else if (msg.type === 'undo_resp') {
+          if (msg.accepted) {
+            performSingleStepUndo();
+            showToast(t('undoAccepted'));
+          } else {
+            showToast(t('undoDeclined'));
+          }
         }
       }
     });
@@ -7444,6 +7614,13 @@ const RELEASE = 'v001';
           p2pSyncedSeq = incSeq;
           if (Number.isInteger(msg.assignedSeat) && p2pRole === 'player') p2pMySeat = msg.assignedSeat;
           if (msg.rules) prefs.rules = Core.normalizeRules(msg.rules);
+          if (['off', 'all', 'seat0'].includes(msg.assistPolicy)) {
+            prefs.assistPolicy = msg.assistPolicy;
+            if (!assistAllowedForViewer() && evalOn) {
+              evalOn = false;
+              lastEval = null;
+            }
+          }
           cryptoProofStatus = msg.cryptoStatus || cryptoProofStatus;
           state = Core.cloneState({
             playerCount: inc.playerCount,
@@ -7482,6 +7659,20 @@ const RELEASE = 'v001';
             history: Array.isArray(inc.history) ? inc.history : []
           });
           renderAll();
+        } else if (msg.type === 'undo_req' && p2pRole === 'player') {
+          pendingUndoReq = {
+            name: msg.name || 'Host',
+            apply: () => {
+              if (p2pNet) p2pNet.sendTo(p2pNet.hostPeerId, { type: 'undo_resp', accepted: true, fromSeat: p2pMySeat });
+            },
+            decline: () => {
+              if (p2pNet) p2pNet.sendTo(p2pNet.hostPeerId, { type: 'undo_resp', accepted: false, fromSeat: p2pMySeat });
+            }
+          };
+          $('undoReqDesc').textContent = t('undoRequestDesc', { name: pendingUndoReq.name });
+          $('undoReqDialog').showModal();
+        } else if (msg.type === 'undo_resp') {
+          showToast(msg.accepted ? t('undoAccepted') : t('undoDeclined'));
         }
       }
     });
@@ -7524,7 +7715,10 @@ const RELEASE = 'v001';
     $('shareUrlInput').value = url;
     $('shareDesc').textContent = p2pNet
       ? t('shareDescRoom', { code: p2pNet.roomCode })
-      : ((puzzleId || activePuzzleId) ? t('shareDescPuzzle') : t('shareDescDefault'));
+      : ((puzzleId || activePuzzleId) ? t('shareDescPuzzle')
+      : (state && state.phase === 'ended' && state.winner != null)
+        ? t('shareDescResult', { winner: seatDisplayName(state.winner), pts: state.roundPoints || 0 })
+        : t('shareDescDefault'));
     const qrBox = $('shareQrBox');
     if (typeof window.QrEncode === 'function') {
       qrBox.innerHTML = window.QrEncode(url, 'M').toSvg({ pixelSize: 200, margin: 2 });
@@ -7577,6 +7771,7 @@ const RELEASE = 'v001';
     selectedCard = null;
     lastEval = null;
     resultDismissed = false;
+    actionFeedLog = [];
     undoStack = [];
     redoStack = [];
     prefs.playMode = 'solo';
@@ -7625,15 +7820,17 @@ const RELEASE = 'v001';
       btn.addEventListener('click', () => switchSideTab(btn.dataset.sideTarget));
     }
 
-    // Primary gameplay actions
+    // Primary gameplay actions (Cancel Wild 8 when selected)
     $('primaryActionBtn').addEventListener('click', () => {
-      if (!state || !isMyTurnToAct()) { showToast(t('notYourTurnToast')); return; }
-      if (selectedCard == null) { showToast(t('emptySelectionToast')); return; }
-      if (Core.faceOf(selectedCard) === Core.RANK_EIGHT) {
+      if (selectedCard != null && Core.faceOf(selectedCard) === Core.RANK_EIGHT) {
+        selectedCard = null;
+        renderSelfAndHand();
         renderSuitPickerBar();
-        showToast(t('chooseSuitPrompt'));
+        renderActionButtons();
         return;
       }
+      if (!state || !isMyTurnToAct()) { showToast(t('notYourTurnToast')); return; }
+      if (selectedCard == null) { showToast(t('emptySelectionToast')); return; }
       executeAction(state.turn, { type: 'play', card: selectedCard });
     });
 
@@ -7643,6 +7840,8 @@ const RELEASE = 'v001';
       else if (state.turnPhase === 'postDraw') executeAction(state.turn, { type: 'pass' });
       else if (Core.getPlayableCards(state, state.turn).length === 0) {
         executeAction(state.turn, { type: Core.canDrawMore(state) ? 'draw' : 'pass' });
+      } else {
+        showToast(t('mustPlayToast'));
       }
     };
     $('drawPassBtn').addEventListener('click', handleDrawOrPass);
@@ -7675,6 +7874,9 @@ const RELEASE = 'v001';
       const pz = Core.PUZZLES.find(p => p.id === activePuzzleId);
       if (pz) showToast(t(pz.hintKey));
     });
+    $('puzzleRetryBtn').addEventListener('click', () => {
+      if (activePuzzleId) loadPuzzle(activePuzzleId);
+    });
 
     // Toolbar & mobile quick bar
     $('undoBtn').addEventListener('click', handleUndo);
@@ -7688,6 +7890,23 @@ const RELEASE = 'v001';
     $('mModeBtn').addEventListener('click', openModeDialog);
 
     $('resetScoreBtn').addEventListener('click', () => {
+      const btn = $('resetScoreBtn');
+      if (!resetScoreArmed) {
+        resetScoreArmed = true;
+        btn.classList.add('confirm-danger');
+        btn.textContent = t('confirmResetScores');
+        clearTimeout(resetScoreTimer);
+        resetScoreTimer = setTimeout(() => {
+          resetScoreArmed = false;
+          btn.classList.remove('confirm-danger');
+          btn.textContent = t('resetScores');
+        }, 3000);
+        return;
+      }
+      clearTimeout(resetScoreTimer);
+      resetScoreArmed = false;
+      btn.classList.remove('confirm-danger');
+      btn.textContent = t('resetScores');
       if (prefs.playMode === 'solo') prefs.soloScores = { wins: 0, losses: 0, points: 0, rounds: 0 };
       else prefs.multiScores = { wins: 0, rounds: 0, bySeat: [0, 0, 0, 0] };
       matchScores = new Array(prefs.playerCount).fill(0);
@@ -7724,6 +7943,7 @@ const RELEASE = 'v001';
     });
     $('undoDeclineBtn').addEventListener('click', () => {
       $('undoReqDialog').close();
+      if (pendingUndoReq && typeof pendingUndoReq.decline === 'function') pendingUndoReq.decline();
       pendingUndoReq = null;
     });
 
@@ -7732,27 +7952,38 @@ const RELEASE = 'v001';
       btn.addEventListener('click', () => {
         for (const b of document.querySelectorAll('#modeSegRow .seg-btn')) b.classList.toggle('active', b === btn);
         const m = btn.dataset.mode;
-        $('p2pLobbyBox').hidden = m !== 'p2p';
         if (m === 'local' && prefs.seatTypes.filter(x => x !== 'ai').length < 2) {
           prefs.seatTypes = ['human', 'human', 'human', 'human'];
-          renderSeatConfig();
         } else if (m === 'solo') {
           prefs.seatTypes = ['human', 'ai', 'ai', 'ai'];
-          renderSeatConfig();
         }
+        syncRuleControls();
       });
     }
     for (const btn of document.querySelectorAll('#presetSegRow .seg-btn')) {
       btn.addEventListener('click', () => {
-        for (const b of document.querySelectorAll('#presetSegRow .seg-btn')) b.classList.toggle('active', b === btn);
         const pr = Core.RULE_PRESETS[btn.dataset.preset] || Core.RULE_PRESETS.classic;
         $('rRuleMode').value = pr.mode;
         $('rStackTwos').checked = pr.stackTwos;
         $('rSpadeQ5').checked = pr.spadeQ5;
+        syncRuleControls();
       });
     }
+    $('rRuleMode').addEventListener('change', syncRuleControls);
+    $('rStackTwos').addEventListener('change', syncRuleControls);
+    $('rSpadeQ5').addEventListener('change', syncRuleControls);
     $('rPlayerCount').addEventListener('change', renderSeatConfig);
     $('applyModeBtn').addEventListener('click', applyModeFromDialog);
+
+    // Room invitation dialog (?room=XXXX)
+    $('inviteJoinBtn').addEventListener('click', () => {
+      if ($('inviteDialog').open) $('inviteDialog').close();
+      joinP2PRoom(false);
+    });
+    $('inviteSpectateBtn').addEventListener('click', () => {
+      if ($('inviteDialog').open) $('inviteDialog').close();
+      joinP2PRoom(true);
+    });
 
     // P2P buttons
     $('createRoomBtn').addEventListener('click', createP2PRoom);
@@ -7803,6 +8034,7 @@ const RELEASE = 'v001';
       matchScores = state.matchScores.slice();
       activePuzzleId = null;
       selectedCard = null;
+      actionFeedLog = [];
       undoStack = [];
       redoStack = [];
       resultDismissed = false;
@@ -7810,6 +8042,7 @@ const RELEASE = 'v001';
       showToast(t('recordLoaded'));
       $('ioDialog').close();
       renderAll();
+      if (state.phase !== 'ended') maybeScheduleAI();
     });
 
     $('puzzleBtn').addEventListener('click', openPuzzleDialog);
@@ -7859,10 +8092,21 @@ const RELEASE = 'v001';
     }
     applyLanguage();
 
-    // Pre-fill room code if opened via ?room=XXXX
-    const roomParam = new URLSearchParams(location.search).get('room');
+    // Show debug transport selector only when ?debug=1 is present
+    const params = new URLSearchParams(location.search);
+    if (params.get('debug') === '1' && $('p2pTransportRow')) {
+      $('p2pTransportRow').hidden = false;
+    }
+
+    // Pre-fill room code and show direct join invitation modal when opened via ?room=XXXX
+    const roomParam = params.get('room');
     if (roomParam && $('joinRoomInput')) {
-      $('joinRoomInput').value = roomParam.toUpperCase().slice(0, 4);
+      const cleanCode = P2P ? P2P.normalizeRoomCode(roomParam) : roomParam.toUpperCase().slice(0, 4);
+      $('joinRoomInput').value = cleanCode;
+      if (P2P && cleanCode.length === 4 && params.get('noinvite') !== '1' && $('inviteDialog')) {
+        $('inviteDesc').textContent = t('inviteDesc', { code: cleanCode });
+        $('inviteDialog').showModal();
+      }
     }
     void p2pDisconnectedNotice;
     void mpLookup;

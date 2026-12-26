@@ -14,7 +14,7 @@
 - 家族四件套：`poker-cards.js`、`mental-poker.js`（257-bit $Q_p$ SRA Mode A + Mode B 逐張翻開＋棄牌重洗驗牌）、`p2p-net.js`（獨立前綴 `taione-c8s-`、離線排除）、`qr.js`。
 - 介面與語系：`index.html`、`style.css`、`app.js`、`locales.js`（完整 18 語系）。
 - 儲存鍵：`crazy-eights:state:v1`（`schemaVersion: 1`，單機 `soloScores` 與多人 `multiScores` 分離，讀寫皆包 `try/catch`）。
-- 版本與快取：`version.js`（`v001`）、`sw.js`（隔離瀏覽器自動更新與安裝版手動更新）、`offline.html`（排除 `site.js`/`download.js`/`versions.js`/`p2p-net.js`，保留 R042 `moreApps` 與許願箱連結白名單）。
+- 版本與快取：`version.js`（`v002`）、`sw.js`（隔離瀏覽器自動更新與安裝版手動更新）、`offline.html`（排除 `site.js`/`download.js`/`versions.js`/`p2p-net.js`，保留 R042 `moreApps` 與許願箱連結白名單）。
 
 ## 單檔離線版產生與驗收、授權和素材來源
 - `node tools/offline.mjs` 產生 `offline.html`，已通過 `verify.mjs` 與實機 `file://` 煙霧測試。
@@ -73,7 +73,12 @@ node tools/publish-app.mjs crazy-eights --sync --queue
     4. `p2p-net.js`：`ws.onclose` 與 `close()` 清空 `heartbeatTimer`；觀戰者過濾改採 fail-closed 內建黑名單（不單獨依賴 `root.MentalPoker`）。
   - 驗證結果：`node tools/state-test.mjs` → `PASS: [crazy-eights] 1000 games, 0 errors`；`offline.mjs` 重建成功；`verify.mjs` 16/16；`stability-lint` 0 error / 0 warn；`test-differential.mjs` 400 局（23,706 步）PASS；`test-properties.mjs` PASS；`test-crypto-p2p.mjs` PASS；`test-mutation.mjs` 12/12 KILLED。
   - [KNOWN_BUGS_CANDIDATE] [攻擊罰抽歷史紀錄暗牌外洩] 攻擊牌觸發他家罰抽（如 ♠Q +5）時，歷史紀錄若以 `e.seat` 記攻擊者而 `drewCards` 存被害者暗抽牌，出口過濾僅比對 `e.seat === viewerSeat` 會將被害者新牌外洩給攻擊者 -> 對 `e.penaltyVictim != null && e.penaltyVictim !== e.seat` 一律清空 `drewCards`（並於 `state-test.mjs` 斷言攻擊者與觀戰者皆為空陣列）。
-- 待實機：iPhone Safari PWA 安裝版、Android Chrome 跨網 WebRTC 實連與 90 秒重連視窗。
+- 2026-12-26 依 `docs/REVIEW.md` 完成 `v002` Top 3 與關鍵 Bug 修繕：
+  - **P2P 誠實標示與連線修補**：將 `#cryptoBadge` 與 P2P/Help/README 說明誠實改標為「房主代發（本機 SRA）/ Host Dealt (Local SRA)」並移除未實作的 90 秒重連宣稱；新增 `?room=XXXX` 受邀直連彈窗（`#inviteDialog`）；補齊 `joinP2PRoom()` 雙向悔棋（`undo_req`/`undo_resp`）與 `assistPolicy` 同步、阻擋非房主重開局；`#ioImportBtn` 匯入牌譜後補呼叫 `maybeScheduleAI()`。
+  - **出牌與殘局手感**：非 8 合法牌改為單擊直出，選 8 專屬喚起花色條並將 `#primaryActionBtn` 改為選 8 時的「取消 8」（消除 disabled 死邏輯）；手上有牌時點擊抽牌堆／抽牌鈕改給明確 Toast 說明；`#puzzleBanner` 新增「↺ 重試」鈕且答錯不推進盤面；新增 `#actionFeed` 動作摘要條避免 AI 連出蓋掉提示；`#resetScoreBtn` 補上 3 秒二次確認防誤觸（R099）。
+  - **手機空間與設定去工程味**：手機版 `.player-hand` 改為微負邊距局部疊牌（`-18px`）並壓縮上下留白；`#modeDialog` 於 Solo 模式隱藏 `#seatConfigBox`、預設隱藏 `Transport`（僅 `?debug=1` 顯示）、同步 `#presetSegRow` 高亮並於 Classic 停用 Action 勾選。
+  - **驗證結果**：`node tools/offline.mjs` 重建成功；`node --test tools/verify.mjs` 16/16 PASS；`stability-lint` 0 error / 0 warn；`state-test.mjs` 1000 games 0 errors；`test-e2e-edge.mjs` PASS（含 `?room=` 直連彈窗與雙視窗 P2P）；`stability-smoke` 5/5 gates PASS。
+- 待實機：iPhone Safari PWA 安裝版、Android Chrome 跨網 WebRTC 實連。
 
 ## 已知限制與下一步
 - 次要 15 語系目前核心介面／按鈕／更新／署名皆已完成翻譯，較長說明與殘局題庫描述先以英文備援，待轉正前補齊在地化長文。

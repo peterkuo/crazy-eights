@@ -268,8 +268,15 @@ try {
   const hostCrypto = await host.client.eval(`document.getElementById('cryptoBadge').textContent`);
   const guestCrypto = await guest.client.eval(`document.getElementById('cryptoBadge').textContent`);
   assert.equal(guestHand, 5, 'P2P guest must receive 5 private hand cards');
-  assert.match(hostCrypto, /SRA Verified/);
-  assert.match(guestCrypto, /SRA Verified/);
+  assert.match(hostCrypto, /Host Dealt.*SRA/);
+  assert.match(guestCrypto, /Host Dealt.*SRA/);
+
+  // Verify ?room=XXXX direct invite modal opens automatically
+  const invited = await openTab(url + '?lang=en&room=' + roomCode);
+  watchErrors(invited.client, 'p2p-invite');
+  await wait(450);
+  const inviteOpen = await invited.client.eval(`Boolean(document.getElementById('inviteDialog')?.open) && document.getElementById('joinRoomInput')?.value === '${roomCode}'`);
+  assert.equal(inviteOpen, true, '?room=XXXX must open #inviteDialog with pre-filled room code');
 
   // ---- 4. Extreme locales (de & ar RTL) on 390x844 ----
   const rtl = await openTab(url + '?lang=ar');

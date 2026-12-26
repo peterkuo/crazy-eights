@@ -13,9 +13,9 @@ A minimalist, zero-dependency, offline-ready **2–4 player Crazy Eights** card 
   - Configurable **Draw 1 (play or pass)** vs **Draw until playable (max 3 or unlimited)**, **initial hand size** (auto 2P:7 / 3–4P:5, or fixed 5/7), **starter 8** (re-insert or first player picks suit), and **match target** (Single Round / 100 / 200 pts).
 - **Flexible Seats & Pass-and-Play**
   - 2–4 players, any mix of humans and Lv.1–Lv.6 AI across Solo, Pass & Play (with fullscreen anti-peek handoff curtain), and Online P2P.
-- **Zero-Trust Mental Poker P2P**
-  - 4-character room code + inline QR `<svg>` + up to 8 read-only spectators.
-  - 257-bit safe-prime $Q_p$ SRA commutative encryption (`mental-poker.js`) with Mode A private deals, Mode B progressive stock draws, discard reshuffle proofs, 90s reconnect window, voluntary key handover to AI, and transparent host-delegated AI badge.
+- **Online P2P Rooms (Host-Dealt with Local SRA Verification)**
+  - 4-character room code + direct `?room=XXXX` invite modal + inline QR `<svg>` + up to 8 read-only spectators.
+  - Host deals and validates the deck locally using 257-bit safe-prime $Q_p$ SRA (`mental-poker.js`) before syncing each seat's private hand over WebRTC; bidirectional human undo consent and transparent host-delegated AI badge.
 - **Smart Lv.1–Lv.6 AI & Real-Time Evaluation (`◎ Eval`)**
   - Strictly isolated to `visibleState` (zero hidden-card or stock-order peeking).
   - Sheds high points (especially 50-pt 8s), targets exposed opponent suit voids, times action cards against low-hand threats, and runs pre-sampled void-constrained Common Random Numbers (CRN) rollouts.
