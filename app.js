@@ -132,12 +132,19 @@
     return str;
   }
 
+  function seatCompassKey(s, count) {
+    const n = count || (state && state.playerCount) || prefs.playerCount || 4;
+    if (n === 2) return s === 0 ? 'seatSouth' : 'seatNorth';
+    if (n === 3) return ['seatSouth', 'seatWest', 'seatEast'][s] || 'seatSouth';
+    return ['seatSouth', 'seatWest', 'seatNorth', 'seatEast'][s] || 'seatSouth';
+  }
+
   function seatDisplayName(s) {
-    if (prefs.playMode === 'solo') {
-      if (s === 0) return t('humanSeat') + ' (P1)';
-      return 'AI ' + (s + 1);
-    }
-    return t('seatLabel', { n: s + 1 });
+    const base = t(seatCompassKey(s));
+    const vSeat = viewerSeat();
+    const isSelfSeat = vSeat >= 0 && s === vSeat && !(p2pNet && p2pRole === 'spectator');
+    if (isSelfSeat) return t('seatYou', { seat: base });
+    return base;
   }
 
   function showToast(msg) {
@@ -215,6 +222,7 @@
     document.title = t('pageTitle');
     const verEl = $('version');
     if (verEl) verEl.textContent = (typeof RELEASE === 'string' ? RELEASE : 'v001') + ' by TaiOne';
+    if ($('resultCloseBtn')) $('resultCloseBtn').setAttribute('aria-label', t('closeLabel'));
 
     // Update feedback link with current lang and version
     const fb = $('feedbackLink');
@@ -1085,7 +1093,7 @@
     grid.replaceChildren();
     if (prefs.playMode === 'solo' && state.rules.targetScore === 'single') {
       const cells = [
-        [t('humanSeat'), prefs.soloScores.wins, t('ptsShort') + ' ' + prefs.soloScores.points],
+        [seatDisplayName(0), prefs.soloScores.wins, t('ptsShort') + ' ' + prefs.soloScores.points],
         [t('aiSeat'), prefs.soloScores.losses, '/' + prefs.soloScores.rounds]
       ];
       for (const [label, val, sub] of cells) {
@@ -1238,6 +1246,7 @@
     const pill = $('evalStatusTag');
     pill.textContent = evalOn ? t('evalOn') : t('evalOff');
     pill.classList.toggle('on', evalOn);
+    pill.setAttribute('aria-pressed', String(evalOn));
     const body = $('evalBody');
     body.replaceChildren();
     if (!evalOn) {
@@ -1395,7 +1404,7 @@
       const row = document.createElement('div');
       row.className = 'seat-cfg-row';
       const lbl = document.createElement('span');
-      lbl.textContent = t('seatLabel', { n: s + 1 });
+      lbl.textContent = t(seatCompassKey(s, n));
       const sel = document.createElement('select');
       sel.className = 'ctrl-select';
       sel.dataset.seat = String(s);
@@ -1841,6 +1850,7 @@
     $('redoBtn').addEventListener('click', handleRedo);
     $('evalToggleBtn').addEventListener('click', toggleEval);
     $('mEvalBtn').addEventListener('click', toggleEval);
+    $('evalStatusTag').addEventListener('click', toggleEval);
     $('newRoundBtn').addEventListener('click', () => startNewRound({ resetMatch: false }));
     $('mNewBtn').addEventListener('click', () => startNewRound({ resetMatch: false }));
     $('modeBtn').addEventListener('click', openModeDialog);
@@ -1874,6 +1884,10 @@
     });
 
     // Result overlay
+    $('resultCloseBtn').addEventListener('click', () => {
+      resultDismissed = true;
+      renderAll();
+    });
     $('resultNextBtn').addEventListener('click', () => {
       startNewRound({ resetMatch: Boolean(state && state.matchWinner != null) });
     });

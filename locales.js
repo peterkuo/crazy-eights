@@ -175,6 +175,12 @@
     humanSeat: 'Human',
     aiSeat: 'AI',
     seatLabel: 'Seat {n}',
+    seatSouth: 'South',
+    seatWest: 'West',
+    seatNorth: 'North',
+    seatEast: 'East',
+    seatYou: '{seat} (You)',
+    closeLabel: 'Close',
     ioHint: 'Copy or download the game record, or paste a saved CRAZY8-RECORD text below to restore directly.',
     copy: 'Copy',
     downloadTxt: 'Download .txt',
@@ -444,6 +450,12 @@
     humanSeat: '真人',
     aiSeat: 'AI',
     seatLabel: '座位 {n}',
+    seatSouth: '南家',
+    seatWest: '西家',
+    seatNorth: '北家',
+    seatEast: '東家',
+    seatYou: '{seat}（你）',
+    closeLabel: '關閉',
     ioHint: '複製或下載本局牌譜，或將 CRAZY8-RECORD 內容貼在下方直接還原對局。',
     copy: '複製',
     downloadTxt: '下載 .txt',
@@ -713,6 +725,12 @@
     humanSeat: '真人',
     aiSeat: 'AI',
     seatLabel: '座位 {n}',
+    seatSouth: '南家',
+    seatWest: '西家',
+    seatNorth: '北家',
+    seatEast: '东家',
+    seatYou: '{seat}（你）',
+    closeLabel: '关闭',
     ioHint: '复制或下载本局牌谱，或将 CRAZY8-RECORD 内容贴在下方直接还原对局。',
     copy: '复制',
     downloadTxt: '下载 .txt',
@@ -848,6 +866,7 @@
       downloadHelp: '単一の HTML ファイルを保存してオフラインで遊べます（P2P除く）。',
       fixedVersion: 'この独立 HTML ファイルは保存時のバージョンに固定されます。',
       feedbackLink: '不具合報告・要望', moreApps: 'TaiOne の他のアプリを見る ↗',
+      seatSouth: '南家', seatWest: '西家', seatNorth: '北家', seatEast: '東家', seatYou: '{seat}（あなた）', closeLabel: '閉じる',
       author: 'ペンネーム TaiOne（「台湾」と同音）。このツールが気に入っていただけたら嬉しいです。'
     }),
     ko: makeLang({
@@ -865,6 +884,7 @@
       downloadHelp: '오프라인에서 실행 가능한 단일 HTML 파일을 저장합니다.',
       fixedVersion: '이 단일 HTML 파일은 저장된 버전으로 고정됩니다.',
       feedbackLink: '오류 제보 및 제안', moreApps: 'TaiOne의 다른 앱 보기 ↗',
+      seatSouth: '남', seatWest: '서', seatNorth: '북', seatEast: '동', seatYou: '{seat} (나)', closeLabel: '닫기',
       author: '필명 TaiOne(대만과 같은 발음). 이 도구를 즐겨주시길 바랍니다.'
     }),
     es: makeLang({
@@ -881,6 +901,7 @@
       download: 'Descargar HTML sin conexión',
       downloadHelp: 'Guarda un archivo HTML independiente para jugar sin conexión.',
       fixedVersion: 'Este archivo HTML independiente mantiene una versión fija.',
+      seatSouth: 'Sur', seatWest: 'Oeste', seatNorth: 'Norte', seatEast: 'Este', seatYou: '{seat} (Tú)', closeLabel: 'Cerrar',
       feedbackLink: 'Informar problema / sugerencia', moreApps: 'Ver otras apps de TaiOne ↗'
     }),
     pt: makeLang({
@@ -897,6 +918,7 @@
       download: 'Baixar HTML offline',
       downloadHelp: 'Salva um arquivo HTML único para jogar offline.',
       fixedVersion: 'Este arquivo HTML independente mantém a versão fixa.',
+      seatSouth: 'Sul', seatWest: 'Oeste', seatNorth: 'Norte', seatEast: 'Leste', seatYou: '{seat} (Você)', closeLabel: 'Fechar',
       feedbackLink: 'Relatar problema / feedback', moreApps: 'Ver outros apps de TaiOne ↗'
     }),
     fr: makeLang({
@@ -913,6 +935,7 @@
       download: 'Télécharger HTML hors ligne',
       downloadHelp: 'Enregistre un fichier HTML autonome pour jouer hors ligne.',
       fixedVersion: 'Ce fichier HTML autonome reste figé à sa version enregistrée.',
+      seatSouth: 'Sud', seatWest: 'Ouest', seatNorth: 'Nord', seatEast: 'Est', seatYou: '{seat} (Vous)', closeLabel: 'Fermer',
       feedbackLink: 'Signaler un problème / avis', moreApps: 'Autres applis de TaiOne ↗'
     }),
     de: makeLang({
@@ -929,6 +952,7 @@
       download: 'Offline-HTML speichern',
       downloadHelp: 'Speichert eine eigenständige HTML-Datei für die Offline-Nutzung.',
       fixedVersion: 'Diese eigenständige HTML-Datei bleibt auf der gespeicherten Version fixiert.',
+      seatSouth: 'Süd', seatWest: 'West', seatNorth: 'Nord', seatEast: 'Ost', seatYou: '{seat} (Du)', closeLabel: 'Schließen',
       feedbackLink: 'Problem melden / Feedback', moreApps: 'Weitere Apps von TaiOne ↗'
     }),
     it: makeLang({
@@ -945,6 +969,7 @@
       download: 'Scarica HTML offline',
       downloadHelp: 'Salva un file HTML autonomo utilizzabile offline.',
       fixedVersion: 'Questo file HTML autonomo mantiene una versione fissa.',
+      seatSouth: 'Sud', seatWest: 'Ovest', seatNorth: 'Nord', seatEast: 'Est', seatYou: '{seat} (Tu)', closeLabel: 'Chiudi',
       feedbackLink: 'Segnala un problema / feedback', moreApps: 'Altre app di TaiOne ↗'
     }),
     ru: makeLang({
@@ -961,6 +986,7 @@
       download: 'Скачать офлайн HTML',
       downloadHelp: 'Сохраняет автономный HTML-файл для игры без интернета.',
       fixedVersion: 'Этот автономный HTML-файл фиксирован на сохранённой версии.',
+      seatSouth: 'Юг', seatWest: 'Запад', seatNorth: 'Север', seatEast: 'Восток', seatYou: '{seat} (Вы)', closeLabel: 'Закрыть',
       feedbackLink: 'Сообщить об ошибке / отзыв', moreApps: 'Другие приложения TaiOne ↗'
     }),
     tr: makeLang({
@@ -977,6 +1003,7 @@
       download: 'Çevrimdışı HTML indir',
       downloadHelp: 'İnternetsiz çalışabilen tek bir HTML dosyası kaydeder.',
       fixedVersion: 'Bu bağımsız HTML dosyası kayıtlı sürümde sabit kalır.',
+      seatSouth: 'Güney', seatWest: 'Batı', seatNorth: 'Kuzey', seatEast: 'Doğu', seatYou: '{seat} (Sen)', closeLabel: 'Kapat',
       feedbackLink: 'Sorun bildir / öneri', moreApps: 'TaiOne’ın diğer uygulamaları ↗'
     }),
     ar: makeLang({
@@ -993,6 +1020,7 @@
       download: 'تنزيل HTML دون اتصال',
       downloadHelp: 'يحفظ ملف HTML مستقلاً للعمل دون إنترنت.',
       fixedVersion: 'يبقى ملف HTML المستقل هذا ثابتًا على الإصدار المحفوظ.',
+      seatSouth: 'جنوب', seatWest: 'غرب', seatNorth: 'شمال', seatEast: 'شرق', seatYou: '{seat} (أنت)', closeLabel: 'إغلاق',
       feedbackLink: 'إبلاغ عن مشكلة / اقتراح', moreApps: 'تطبيقات TaiOne الأخرى ↗'
     }),
     hi: makeLang({
@@ -1009,6 +1037,7 @@
       download: 'ऑफ़लाइन HTML डाउनलोड',
       downloadHelp: 'ऑफ़लाइन खेलने हेतु एक स्वतंत्र HTML फ़ाइल सहेजें।',
       fixedVersion: 'यह स्वतंत्र HTML फ़ाइल अपने सहेजे गए संस्करण पर स्थिर रहती है।',
+      seatSouth: 'दक्षिण', seatWest: 'पश्चिम', seatNorth: 'उत्तर', seatEast: 'पूर्व', seatYou: '{seat} (आप)', closeLabel: 'बंद करें',
       feedbackLink: 'समस्या / सुझाव भेजें', moreApps: 'TaiOne के अन्य ऐप ↗'
     }),
     bn: makeLang({
@@ -1025,6 +1054,7 @@
       download: 'অফলাইন HTML ডাউনলোড',
       downloadHelp: 'অফলাইনে খেলার জন্য একটি একক HTML ফাইল সংরক্ষণ করুন।',
       fixedVersion: 'এই একক HTML ফাইলটি সংরক্ষিত সংস্করণে স্থির থাকে।',
+      seatSouth: 'দক্ষিণ', seatWest: 'পশ্চিম', seatNorth: 'উত্তর', seatEast: 'পূর্ব', seatYou: '{seat} (আপনি)', closeLabel: 'বন্ধ করুন',
       feedbackLink: 'সমস্যা / মতামত জানান', moreApps: 'TaiOne-এর অন্যান্য অ্যাপ ↗'
     }),
     id: makeLang({
@@ -1041,6 +1071,7 @@
       download: 'Unduh HTML luring',
       downloadHelp: 'Simpan satu file HTML mandiri untuk dimainkan luring.',
       fixedVersion: 'File HTML mandiri ini tetap pada versi yang disimpan.',
+      seatSouth: 'Selatan', seatWest: 'Barat', seatNorth: 'Utara', seatEast: 'Timur', seatYou: '{seat} (Anda)', closeLabel: 'Tutup',
       feedbackLink: 'Laporkan masalah / saran', moreApps: 'Aplikasi TaiOne lainnya ↗'
     }),
     vi: makeLang({
@@ -1057,6 +1088,7 @@
       download: 'Tải HTML ngoại tuyến',
       downloadHelp: 'Lưu một tệp HTML độc lập để chơi ngoại tuyến.',
       fixedVersion: 'Tệp HTML độc lập này cố định ở phiên bản đã lưu.',
+      seatSouth: 'Nam', seatWest: 'Tây', seatNorth: 'Bắc', seatEast: 'Đông', seatYou: '{seat} (Bạn)', closeLabel: 'Đóng',
       feedbackLink: 'Báo lỗi / góp ý', moreApps: 'Các ứng dụng khác của TaiOne ↗'
     }),
     th: makeLang({
@@ -1073,6 +1105,7 @@
       download: 'ดาวน์โหลด HTML ออฟไลน์',
       downloadHelp: 'บันทึกไฟล์ HTML เดี่ยวเพื่อเล่นแบบออฟไลน์ได้ทุกเมื่อ',
       fixedVersion: 'ไฟล์ HTML เดี่ยวนี้คงเวอร์ชันตามที่บันทึกไว้',
+      seatSouth: 'ใต้', seatWest: 'ตะวันตก', seatNorth: 'เหนือ', seatEast: 'ตะวันออก', seatYou: '{seat} (คุณ)', closeLabel: 'ปิด',
       feedbackLink: 'แจ้งปัญหา / ข้อเสนอแนะ', moreApps: 'แอปอื่นๆ ของ TaiOne ↗'
     })
   };

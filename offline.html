@@ -182,6 +182,62 @@ button, select, input, textarea { font: inherit; color: inherit; }
   overflow: hidden;
 }
 
+/* Desktop >= 960px: Left 100% full-height felt table, topbar tucked cleanly at top of right sidebar */
+@media (min-width: 960px) {
+  .app-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(308px, 344px);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 8px;
+    padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) 8px 8px;
+  }
+  .workspace { display: contents; }
+  .pane-table { grid-column: 1; grid-row: 1 / 3; min-height: 0; }
+  .topbar {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 4px 2px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand-row {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .top-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .level-select { min-width: 72px; }
+  .lang-select { flex: 1 1 auto; min-width: 0; }
+  .pane-side {
+    grid-column: 2;
+    grid-row: 2;
+    padding-top: 8px;
+  }
+  .table-felt { padding: 12px 18px 14px; gap: 10px; }
+  .opp-seats { gap: 12px; min-height: 50px; }
+  .seat-chip { padding: 6px 13px; font-size: 0.84rem; gap: 7px; }
+  .seat-name { max-width: 148px; }
+  .arena-grid {
+    grid-template-columns: minmax(96px, 132px) minmax(156px, 210px) minmax(96px, 132px);
+    gap: clamp(20px, 3vw, 44px);
+    max-width: 640px;
+  }
+  .pile-stack { width: clamp(88px, 7.6vw, 114px); height: clamp(125px, 10.8vw, 162px); }
+  .last-played-slot { width: clamp(92px, 8vw, 120px); height: clamp(132px, 11.4vw, 170px); }
+  .empty-card-slot { width: clamp(88px, 7.6vw, 114px); height: clamp(125px, 10.8vw, 162px); }
+  .suit-hub { min-width: 156px; padding: 14px 20px; gap: 7px; }
+  .suit-ring { width: 88px; height: 88px; border-width: 4px; }
+  .active-suit-icon { width: 56px; height: 56px; }
+  .active-suit-name { font-size: 1rem; }
+  .turn-banner { font-size: 1.04rem; }
+  .player-hand { min-height: clamp(150px, 20vh, 186px); justify-content: safe center; padding: 18px 8px 8px; gap: 8px; }
+  .card-btn { width: clamp(92px, 8vw, 116px); height: clamp(132px, 11.4vw, 166px); }
+}
+
 .pane-table {
   min-width: 0;
   min-height: 0;
@@ -349,6 +405,7 @@ html[data-felt="linen"] .center-arena { background: rgba(255, 255, 255, 0.30); }
   background: linear-gradient(145deg, #3f6b5a, #28463a);
   border: 1.5px solid #ebe4d5;
   box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.25), 5px 5px 0 rgba(235, 228, 213, 0.22);
+  pointer-events: none;
 }
 .stock-count {
   position: relative;
@@ -358,6 +415,7 @@ html[data-felt="linen"] .center-arena { background: rgba(255, 255, 255, 0.30); }
   color: #fff;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
   font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 .pile-lbl {
   font-size: 0.72rem;
@@ -382,6 +440,7 @@ html[data-felt="linen"] .reshuffle-badge { color: #7a4b00; }
   display: flex;
   align-items: center;
   justify-content: center;
+  pointer-events: none;
 }
 .empty-card-slot {
   width: 66px;
@@ -393,6 +452,8 @@ html[data-felt="linen"] .reshuffle-badge { color: #7a4b00; }
   justify-content: center;
   color: var(--felt-muted);
   font-size: 1.2rem;
+  pointer-events: none;
+  z-index: 0;
 }
 
 /* Central Active Suit Emblem Hub */
@@ -602,6 +663,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
   height: 112px;
   flex: 0 0 auto;
   cursor: pointer;
+  pointer-events: auto;
   border-radius: 8px;
   transition: transform 0.12s ease, opacity 0.12s ease;
   user-select: none;
@@ -642,6 +704,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
   color: #fff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   white-space: nowrap;
+  pointer-events: none;
 }
 .eff-pip.wild { background: #8a5b11; border: 1px solid #f0c969; color: #fff6df; }
 .eff-pip.atk { background: #b83227; }
@@ -651,6 +714,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
   width: 100%;
   height: 100%;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+  pointer-events: none;
 }
 
 .hand-actions {
@@ -962,6 +1026,16 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
   color: var(--muted);
 }
 .status-pill.on { background: #d6ede0; color: #193b2c; }
+.status-toggle-btn {
+  border: 1px solid var(--line);
+  min-height: 28px;
+  padding: 2px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s, border-color 0.12s;
+}
+.status-toggle-btn:hover { background: var(--bg); border-color: var(--accent); }
+.status-toggle-btn.on { background: #d6ede0; color: #193b2c; border-color: #79b392; }
 .eval-body { display: flex; flex-direction: column; gap: 6px; font-size: 0.8rem; }
 .eval-empty { color: var(--muted); margin: 4px 0; }
 .eval-item {
@@ -1000,7 +1074,22 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
   padding: 16px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 }
-.result-title { margin: 0 0 4px; font-size: 1.2rem; }
+.result-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.result-title { margin: 0; font-size: 1.2rem; }
+.result-close-btn {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  font-size: 1.15rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
 .result-sub { margin: 0 0 8px; font-size: 0.85rem; color: var(--muted); }
 .result-crypto {
   margin-bottom: 8px;
@@ -1339,7 +1428,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
   .table-felt { padding: 5px 6px 6px; gap: 4px; }
   .opp-seats { gap: 4px; min-height: 32px; }
   .seat-chip { padding: 2px 6px; font-size: 0.7rem; gap: 3px; }
-  .seat-name { max-width: 56px; }
+  .seat-name { max-width: 76px; }
   .center-arena { padding: 8px 6px; gap: 5px; }
   .arena-grid {
     grid-template-columns: minmax(56px, 74px) minmax(94px, 122px) minmax(56px, 74px);
@@ -1482,7 +1571,10 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
           <!-- End-of-Round Showdown Overlay -->
           <div id="roundResult" class="round-result" hidden>
             <div class="result-card">
-              <h2 id="resultHeadline" class="result-title">Round Complete</h2>
+              <div class="result-head">
+                <h2 id="resultHeadline" class="result-title">Round Complete</h2>
+                <button id="resultCloseBtn" type="button" class="icon-btn result-close-btn" aria-label="Close">×</button>
+              </div>
               <p id="resultSub" class="result-sub"></p>
               <div id="resultCrypto" class="result-crypto" hidden></div>
               <div id="resultScores" class="result-scores"></div>
@@ -1565,7 +1657,7 @@ html[data-felt="linen"] .combo-preview { color: #38574a; }
         <section class="side-card panel-eval" aria-label="Evaluation">
           <div class="card-head">
             <h2 data-text="evalTitle">◎ Evaluation</h2>
-            <span id="evalStatusTag" class="status-pill">Off</span>
+            <button id="evalStatusTag" type="button" class="status-pill status-toggle-btn" aria-pressed="false">Off</button>
           </div>
           <div id="evalBody" class="eval-body">
             <p class="eval-empty" data-text="evalPrompt">Enable “◎ Eval” to inspect winning odds, recommended plays, best suit for Wild 8, and void-lock advice.</p>
@@ -2044,6 +2136,12 @@ const RELEASE = 'v002';
     humanSeat: 'Human',
     aiSeat: 'AI',
     seatLabel: 'Seat {n}',
+    seatSouth: 'South',
+    seatWest: 'West',
+    seatNorth: 'North',
+    seatEast: 'East',
+    seatYou: '{seat} (You)',
+    closeLabel: 'Close',
     ioHint: 'Copy or download the game record, or paste a saved CRAZY8-RECORD text below to restore directly.',
     copy: 'Copy',
     downloadTxt: 'Download .txt',
@@ -2313,6 +2411,12 @@ const RELEASE = 'v002';
     humanSeat: '真人',
     aiSeat: 'AI',
     seatLabel: '座位 {n}',
+    seatSouth: '南家',
+    seatWest: '西家',
+    seatNorth: '北家',
+    seatEast: '東家',
+    seatYou: '{seat}（你）',
+    closeLabel: '關閉',
     ioHint: '複製或下載本局牌譜，或將 CRAZY8-RECORD 內容貼在下方直接還原對局。',
     copy: '複製',
     downloadTxt: '下載 .txt',
@@ -2582,6 +2686,12 @@ const RELEASE = 'v002';
     humanSeat: '真人',
     aiSeat: 'AI',
     seatLabel: '座位 {n}',
+    seatSouth: '南家',
+    seatWest: '西家',
+    seatNorth: '北家',
+    seatEast: '东家',
+    seatYou: '{seat}（你）',
+    closeLabel: '关闭',
     ioHint: '复制或下载本局牌谱，或将 CRAZY8-RECORD 内容贴在下方直接还原对局。',
     copy: '复制',
     downloadTxt: '下载 .txt',
@@ -2717,6 +2827,7 @@ const RELEASE = 'v002';
       downloadHelp: '単一の HTML ファイルを保存してオフラインで遊べます（P2P除く）。',
       fixedVersion: 'この独立 HTML ファイルは保存時のバージョンに固定されます。',
       feedbackLink: '不具合報告・要望', moreApps: 'TaiOne の他のアプリを見る ↗',
+      seatSouth: '南家', seatWest: '西家', seatNorth: '北家', seatEast: '東家', seatYou: '{seat}（あなた）', closeLabel: '閉じる',
       author: 'ペンネーム TaiOne（「台湾」と同音）。このツールが気に入っていただけたら嬉しいです。'
     }),
     ko: makeLang({
@@ -2734,6 +2845,7 @@ const RELEASE = 'v002';
       downloadHelp: '오프라인에서 실행 가능한 단일 HTML 파일을 저장합니다.',
       fixedVersion: '이 단일 HTML 파일은 저장된 버전으로 고정됩니다.',
       feedbackLink: '오류 제보 및 제안', moreApps: 'TaiOne의 다른 앱 보기 ↗',
+      seatSouth: '남', seatWest: '서', seatNorth: '북', seatEast: '동', seatYou: '{seat} (나)', closeLabel: '닫기',
       author: '필명 TaiOne(대만과 같은 발음). 이 도구를 즐겨주시길 바랍니다.'
     }),
     es: makeLang({
@@ -2750,6 +2862,7 @@ const RELEASE = 'v002';
       download: 'Descargar HTML sin conexión',
       downloadHelp: 'Guarda un archivo HTML independiente para jugar sin conexión.',
       fixedVersion: 'Este archivo HTML independiente mantiene una versión fija.',
+      seatSouth: 'Sur', seatWest: 'Oeste', seatNorth: 'Norte', seatEast: 'Este', seatYou: '{seat} (Tú)', closeLabel: 'Cerrar',
       feedbackLink: 'Informar problema / sugerencia', moreApps: 'Ver otras apps de TaiOne ↗'
     }),
     pt: makeLang({
@@ -2766,6 +2879,7 @@ const RELEASE = 'v002';
       download: 'Baixar HTML offline',
       downloadHelp: 'Salva um arquivo HTML único para jogar offline.',
       fixedVersion: 'Este arquivo HTML independente mantém a versão fixa.',
+      seatSouth: 'Sul', seatWest: 'Oeste', seatNorth: 'Norte', seatEast: 'Leste', seatYou: '{seat} (Você)', closeLabel: 'Fechar',
       feedbackLink: 'Relatar problema / feedback', moreApps: 'Ver outros apps de TaiOne ↗'
     }),
     fr: makeLang({
@@ -2782,6 +2896,7 @@ const RELEASE = 'v002';
       download: 'Télécharger HTML hors ligne',
       downloadHelp: 'Enregistre un fichier HTML autonome pour jouer hors ligne.',
       fixedVersion: 'Ce fichier HTML autonome reste figé à sa version enregistrée.',
+      seatSouth: 'Sud', seatWest: 'Ouest', seatNorth: 'Nord', seatEast: 'Est', seatYou: '{seat} (Vous)', closeLabel: 'Fermer',
       feedbackLink: 'Signaler un problème / avis', moreApps: 'Autres applis de TaiOne ↗'
     }),
     de: makeLang({
@@ -2798,6 +2913,7 @@ const RELEASE = 'v002';
       download: 'Offline-HTML speichern',
       downloadHelp: 'Speichert eine eigenständige HTML-Datei für die Offline-Nutzung.',
       fixedVersion: 'Diese eigenständige HTML-Datei bleibt auf der gespeicherten Version fixiert.',
+      seatSouth: 'Süd', seatWest: 'West', seatNorth: 'Nord', seatEast: 'Ost', seatYou: '{seat} (Du)', closeLabel: 'Schließen',
       feedbackLink: 'Problem melden / Feedback', moreApps: 'Weitere Apps von TaiOne ↗'
     }),
     it: makeLang({
@@ -2814,6 +2930,7 @@ const RELEASE = 'v002';
       download: 'Scarica HTML offline',
       downloadHelp: 'Salva un file HTML autonomo utilizzabile offline.',
       fixedVersion: 'Questo file HTML autonomo mantiene una versione fissa.',
+      seatSouth: 'Sud', seatWest: 'Ovest', seatNorth: 'Nord', seatEast: 'Est', seatYou: '{seat} (Tu)', closeLabel: 'Chiudi',
       feedbackLink: 'Segnala un problema / feedback', moreApps: 'Altre app di TaiOne ↗'
     }),
     ru: makeLang({
@@ -2830,6 +2947,7 @@ const RELEASE = 'v002';
       download: 'Скачать офлайн HTML',
       downloadHelp: 'Сохраняет автономный HTML-файл для игры без интернета.',
       fixedVersion: 'Этот автономный HTML-файл фиксирован на сохранённой версии.',
+      seatSouth: 'Юг', seatWest: 'Запад', seatNorth: 'Север', seatEast: 'Восток', seatYou: '{seat} (Вы)', closeLabel: 'Закрыть',
       feedbackLink: 'Сообщить об ошибке / отзыв', moreApps: 'Другие приложения TaiOne ↗'
     }),
     tr: makeLang({
@@ -2846,6 +2964,7 @@ const RELEASE = 'v002';
       download: 'Çevrimdışı HTML indir',
       downloadHelp: 'İnternetsiz çalışabilen tek bir HTML dosyası kaydeder.',
       fixedVersion: 'Bu bağımsız HTML dosyası kayıtlı sürümde sabit kalır.',
+      seatSouth: 'Güney', seatWest: 'Batı', seatNorth: 'Kuzey', seatEast: 'Doğu', seatYou: '{seat} (Sen)', closeLabel: 'Kapat',
       feedbackLink: 'Sorun bildir / öneri', moreApps: 'TaiOne’ın diğer uygulamaları ↗'
     }),
     ar: makeLang({
@@ -2862,6 +2981,7 @@ const RELEASE = 'v002';
       download: 'تنزيل HTML دون اتصال',
       downloadHelp: 'يحفظ ملف HTML مستقلاً للعمل دون إنترنت.',
       fixedVersion: 'يبقى ملف HTML المستقل هذا ثابتًا على الإصدار المحفوظ.',
+      seatSouth: 'جنوب', seatWest: 'غرب', seatNorth: 'شمال', seatEast: 'شرق', seatYou: '{seat} (أنت)', closeLabel: 'إغلاق',
       feedbackLink: 'إبلاغ عن مشكلة / اقتراح', moreApps: 'تطبيقات TaiOne الأخرى ↗'
     }),
     hi: makeLang({
@@ -2878,6 +2998,7 @@ const RELEASE = 'v002';
       download: 'ऑफ़लाइन HTML डाउनलोड',
       downloadHelp: 'ऑफ़लाइन खेलने हेतु एक स्वतंत्र HTML फ़ाइल सहेजें।',
       fixedVersion: 'यह स्वतंत्र HTML फ़ाइल अपने सहेजे गए संस्करण पर स्थिर रहती है।',
+      seatSouth: 'दक्षिण', seatWest: 'पश्चिम', seatNorth: 'उत्तर', seatEast: 'पूर्व', seatYou: '{seat} (आप)', closeLabel: 'बंद करें',
       feedbackLink: 'समस्या / सुझाव भेजें', moreApps: 'TaiOne के अन्य ऐप ↗'
     }),
     bn: makeLang({
@@ -2894,6 +3015,7 @@ const RELEASE = 'v002';
       download: 'অফলাইন HTML ডাউনলোড',
       downloadHelp: 'অফলাইনে খেলার জন্য একটি একক HTML ফাইল সংরক্ষণ করুন।',
       fixedVersion: 'এই একক HTML ফাইলটি সংরক্ষিত সংস্করণে স্থির থাকে।',
+      seatSouth: 'দক্ষিণ', seatWest: 'পশ্চিম', seatNorth: 'উত্তর', seatEast: 'পূর্ব', seatYou: '{seat} (আপনি)', closeLabel: 'বন্ধ করুন',
       feedbackLink: 'সমস্যা / মতামত জানান', moreApps: 'TaiOne-এর অন্যান্য অ্যাপ ↗'
     }),
     id: makeLang({
@@ -2910,6 +3032,7 @@ const RELEASE = 'v002';
       download: 'Unduh HTML luring',
       downloadHelp: 'Simpan satu file HTML mandiri untuk dimainkan luring.',
       fixedVersion: 'File HTML mandiri ini tetap pada versi yang disimpan.',
+      seatSouth: 'Selatan', seatWest: 'Barat', seatNorth: 'Utara', seatEast: 'Timur', seatYou: '{seat} (Anda)', closeLabel: 'Tutup',
       feedbackLink: 'Laporkan masalah / saran', moreApps: 'Aplikasi TaiOne lainnya ↗'
     }),
     vi: makeLang({
@@ -2926,6 +3049,7 @@ const RELEASE = 'v002';
       download: 'Tải HTML ngoại tuyến',
       downloadHelp: 'Lưu một tệp HTML độc lập để chơi ngoại tuyến.',
       fixedVersion: 'Tệp HTML độc lập này cố định ở phiên bản đã lưu.',
+      seatSouth: 'Nam', seatWest: 'Tây', seatNorth: 'Bắc', seatEast: 'Đông', seatYou: '{seat} (Bạn)', closeLabel: 'Đóng',
       feedbackLink: 'Báo lỗi / góp ý', moreApps: 'Các ứng dụng khác của TaiOne ↗'
     }),
     th: makeLang({
@@ -2942,6 +3066,7 @@ const RELEASE = 'v002';
       download: 'ดาวน์โหลด HTML ออฟไลน์',
       downloadHelp: 'บันทึกไฟล์ HTML เดี่ยวเพื่อเล่นแบบออฟไลน์ได้ทุกเมื่อ',
       fixedVersion: 'ไฟล์ HTML เดี่ยวนี้คงเวอร์ชันตามที่บันทึกไว้',
+      seatSouth: 'ใต้', seatWest: 'ตะวันตก', seatNorth: 'เหนือ', seatEast: 'ตะวันออก', seatYou: '{seat} (คุณ)', closeLabel: 'ปิด',
       feedbackLink: 'แจ้งปัญหา / ข้อเสนอแนะ', moreApps: 'แอปอื่นๆ ของ TaiOne ↗'
     })
   };
@@ -6175,12 +6300,19 @@ const RELEASE = 'v002';
     return str;
   }
 
+  function seatCompassKey(s, count) {
+    const n = count || (state && state.playerCount) || prefs.playerCount || 4;
+    if (n === 2) return s === 0 ? 'seatSouth' : 'seatNorth';
+    if (n === 3) return ['seatSouth', 'seatWest', 'seatEast'][s] || 'seatSouth';
+    return ['seatSouth', 'seatWest', 'seatNorth', 'seatEast'][s] || 'seatSouth';
+  }
+
   function seatDisplayName(s) {
-    if (prefs.playMode === 'solo') {
-      if (s === 0) return t('humanSeat') + ' (P1)';
-      return 'AI ' + (s + 1);
-    }
-    return t('seatLabel', { n: s + 1 });
+    const base = t(seatCompassKey(s));
+    const vSeat = viewerSeat();
+    const isSelfSeat = vSeat >= 0 && s === vSeat && !(p2pNet && p2pRole === 'spectator');
+    if (isSelfSeat) return t('seatYou', { seat: base });
+    return base;
   }
 
   function showToast(msg) {
@@ -6258,6 +6390,7 @@ const RELEASE = 'v002';
     document.title = t('pageTitle');
     const verEl = $('version');
     if (verEl) verEl.textContent = (typeof RELEASE === 'string' ? RELEASE : 'v001') + ' by TaiOne';
+    if ($('resultCloseBtn')) $('resultCloseBtn').setAttribute('aria-label', t('closeLabel'));
 
     // Update feedback link with current lang and version
     const fb = $('feedbackLink');
@@ -7128,7 +7261,7 @@ const RELEASE = 'v002';
     grid.replaceChildren();
     if (prefs.playMode === 'solo' && state.rules.targetScore === 'single') {
       const cells = [
-        [t('humanSeat'), prefs.soloScores.wins, t('ptsShort') + ' ' + prefs.soloScores.points],
+        [seatDisplayName(0), prefs.soloScores.wins, t('ptsShort') + ' ' + prefs.soloScores.points],
         [t('aiSeat'), prefs.soloScores.losses, '/' + prefs.soloScores.rounds]
       ];
       for (const [label, val, sub] of cells) {
@@ -7281,6 +7414,7 @@ const RELEASE = 'v002';
     const pill = $('evalStatusTag');
     pill.textContent = evalOn ? t('evalOn') : t('evalOff');
     pill.classList.toggle('on', evalOn);
+    pill.setAttribute('aria-pressed', String(evalOn));
     const body = $('evalBody');
     body.replaceChildren();
     if (!evalOn) {
@@ -7438,7 +7572,7 @@ const RELEASE = 'v002';
       const row = document.createElement('div');
       row.className = 'seat-cfg-row';
       const lbl = document.createElement('span');
-      lbl.textContent = t('seatLabel', { n: s + 1 });
+      lbl.textContent = t(seatCompassKey(s, n));
       const sel = document.createElement('select');
       sel.className = 'ctrl-select';
       sel.dataset.seat = String(s);
@@ -7884,6 +8018,7 @@ const RELEASE = 'v002';
     $('redoBtn').addEventListener('click', handleRedo);
     $('evalToggleBtn').addEventListener('click', toggleEval);
     $('mEvalBtn').addEventListener('click', toggleEval);
+    $('evalStatusTag').addEventListener('click', toggleEval);
     $('newRoundBtn').addEventListener('click', () => startNewRound({ resetMatch: false }));
     $('mNewBtn').addEventListener('click', () => startNewRound({ resetMatch: false }));
     $('modeBtn').addEventListener('click', openModeDialog);
@@ -7917,6 +8052,10 @@ const RELEASE = 'v002';
     });
 
     // Result overlay
+    $('resultCloseBtn').addEventListener('click', () => {
+      resultDismissed = true;
+      renderAll();
+    });
     $('resultNextBtn').addEventListener('click', () => {
       startNewRound({ resetMatch: Boolean(state && state.matchWinner != null) });
     });

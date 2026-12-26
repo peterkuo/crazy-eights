@@ -78,6 +78,12 @@ node tools/publish-app.mjs crazy-eights --sync --queue
   - **出牌與殘局手感**：非 8 合法牌改為單擊直出，選 8 專屬喚起花色條並將 `#primaryActionBtn` 改為選 8 時的「取消 8」（消除 disabled 死邏輯）；手上有牌時點擊抽牌堆／抽牌鈕改給明確 Toast 說明；`#puzzleBanner` 新增「↺ 重試」鈕且答錯不推進盤面；新增 `#actionFeed` 動作摘要條避免 AI 連出蓋掉提示；`#resetScoreBtn` 補上 3 秒二次確認防誤觸（R099）。
   - **手機空間與設定去工程味**：手機版 `.player-hand` 改為微負邊距局部疊牌（`-18px`）並壓縮上下留白；`#modeDialog` 於 Solo 模式隱藏 `#seatConfigBox`、預設隱藏 `Transport`（僅 `?debug=1` 顯示）、同步 `#presetSegRow` 高亮並於 Classic 停用 Action 勾選。
   - **驗證結果**：`node tools/offline.mjs` 重建成功；`node --test tools/verify.mjs` 16/16 PASS；`stability-lint` 0 error / 0 warn；`state-test.mjs` 1000 games 0 errors；`test-e2e-edge.mjs` PASS（含 `?room=` 直連彈窗與雙視窗 P2P）；`stability-smoke` 5/5 gates PASS。
+- 2026-12-27 依最新 `POKER-GAME-SPEC.md` 完成 UI/Layout 規範對齊：
+  - **桌機 `>= 960px` 左側 100% 全滿屏大牌桌**：透過 CSS Grid 與 `.workspace { display: contents }`（零重複 DOM id）將 `.topbar` 收進右側欄（`308px–344px`）最上方，左側牌桌佔 `912×782`（約 71% 寬、100% 滿高），並依視窗放大牌庫／棄牌／花色盤／手牌比例，手機 `390×844` 維持原頂列與 4 分頁。
+  - **18 語系方位家別標示**：於 `locales.js` 補齊 `seatSouth`/`seatWest`/`seatNorth`/`seatEast`/`seatYou`/`closeLabel` 全 18 語系；`app.js` 統一於牌桌座位、單局與多局計分板、出牌紀錄、缺門清單、座位設定與結算明細標示玩家方位（例：「南家（你）」/`South (You)` 對齊西／北／東；2 人局南／北、3 人局南／西／東、4 人局南／西／北／東）。
+  - **Pointer-Events 隔離與座標 Hit-Test**：為 `.last-played-slot`、`.empty-card-slot`（含 `z-index: 0`）、`.pcard-svg`、`.eff-pip`、`.stock-back`、`.stock-count` 加上 `pointer-events: none`，`.card-btn` 顯式 `pointer-events: auto`；於 `tools/test-e2e-edge.mjs` 補上桌機手牌／牌庫與手機微疊手牌之 `document.elementFromPoint(x, y)` 驗證。
+  - **消滅偽按鈕與結算 `×` 關閉鍵**：`#evalStatusTag` 由 `<span>` 改為可點擊切換評估開關的 `<button>`（同步 `aria-pressed` 與 `.status-toggle-btn` 樣式）；`#roundResult` 新增右上低調 `×` 關閉鍵（`#resultCloseBtn`），關閉後顯示 `#showResultChip` 供檢視殘餘牌面或重新開啟結算。
+  - **驗證結果**：`node tools/offline.mjs` 重建成功；`node --test tools/verify.mjs` 16/16 PASS；`stability-lint` 0 error / 0 warn；`node tools/test-e2e-edge.mjs` PASS（`desktop(1280x800)=0px+fullLeft(912x782)`、`compass=OK`、`eval-pill-toggle=OK`、`result-x-close=OK`、`hit-test=OK`、`mobile(390x844)=0px`、`p2p-dual-tab=AWNY(SRA)`、`ar-rtl/de=0px`、`offline-file=OK`、`errors=0`）。
 - 待實機：iPhone Safari PWA 安裝版、Android Chrome 跨網 WebRTC 實連。
 
 ## 已知限制與下一步
