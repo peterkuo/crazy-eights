@@ -65,6 +65,14 @@ node tools/publish-app.mjs crazy-eights --sync --queue
 
 ## 已測項目與結果、實機待測項目
 - 詳見 [AUDIT_REPORT.md](../AUDIT_REPORT.md)（`stability-lint` 0/0、`verify.mjs` 16/16、Gate 1–6 全數 PASS）。
+- 2026-12-26 七點式穩定性 QA 與千局無頭壓測（`tools/state-test.mjs`）：
+  - 修復 5 類（7 處）問題（最小局部 Diff）：
+    1. `crazy8-core.js`：`makeVisibleState` 修正 `♠Q` 攻擊時 `e.seat`（攻擊者）不等於 `e.penaltyVictim`（被害者）導致暗抽 `drewCards` 外洩給攻擊者的漏洞（`penaltyVictim !== e.seat` 一律清空 `drewCards`）。
+    2. `crazy8-core.js`：核心補上 `roundNo`、`seq`、`controllerEpoch`、`seenReqIds`（上限 64 筆純 JSON），將冪等性／舊 `roundNo`／舊 `seq`／舊 `controllerEpoch` 檢查移至 `phase === 'ended'` 終局判斷之前；並修補 `canDrawMore` 改讀 `stockCount ?? stock.length`、整數化 `initialMatchScores`、驗證 `seat`/`turn`/`activeSuit` 與 `importRecord` `initialHands` 型別。
+    3. `app.js`：新增集中式 `cleanupP2P()`（離席／斷線／切換模式／載入殘局皆清 `aiTimer`、`p2pNet`、`p2pPeerSeats`、`p2pRole`、`p2pMySeat`、`p2pIsHost`、`p2pSyncedSeq`、`p2pSyncedRound`）；客端 `state_sync` 補上 `(roundNo, seq)` 亂序丟棄與 `Number.isInteger(assignedSeat)` 防護；`onPeerJoin`/`onPeerLeave` 遞增 `controllerEpoch` 與 `seq` 並清舊 `aiTimer`；`handleUndo`/`performSingleStepUndo`/`handleRedo` 還原快照後覆寫單調遞增 `seq`/`controllerEpoch`；`maybeScheduleAI` 綁定 `(roundNo, seq, controllerEpoch)`；`executeAction` 遇 `deduped`/`stale` 提前返回避免重複計分並附加 `reqId`；`startP2PRound` 避免 `flipped === null` 塞入重複假牌 `0`；`renderEvalPanel` 同步阻擋 `curtainPending` 防偷窺期間外洩評估。
+    4. `p2p-net.js`：`ws.onclose` 與 `close()` 清空 `heartbeatTimer`；觀戰者過濾改採 fail-closed 內建黑名單（不單獨依賴 `root.MentalPoker`）。
+  - 驗證結果：`node tools/state-test.mjs` → `PASS: [crazy-eights] 1000 games, 0 errors`；`offline.mjs` 重建成功；`verify.mjs` 16/16；`stability-lint` 0 error / 0 warn；`test-differential.mjs` 400 局（23,706 步）PASS；`test-properties.mjs` PASS；`test-crypto-p2p.mjs` PASS；`test-mutation.mjs` 12/12 KILLED。
+  - [KNOWN_BUGS_CANDIDATE] [攻擊罰抽歷史紀錄暗牌外洩] 攻擊牌觸發他家罰抽（如 ♠Q +5）時，歷史紀錄若以 `e.seat` 記攻擊者而 `drewCards` 存被害者暗抽牌，出口過濾僅比對 `e.seat === viewerSeat` 會將被害者新牌外洩給攻擊者 -> 對 `e.penaltyVictim != null && e.penaltyVictim !== e.seat` 一律清空 `drewCards`（並於 `state-test.mjs` 斷言攻擊者與觀戰者皆為空陣列）。
 - 待實機：iPhone Safari PWA 安裝版、Android Chrome 跨網 WebRTC 實連與 90 秒重連視窗。
 
 ## 已知限制與下一步

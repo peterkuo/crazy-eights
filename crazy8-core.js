@@ -173,6 +173,10 @@
       turn: st.turn,
       direction: st.direction,
       dealer: st.dealer,
+      roundNo: Number.isInteger(st.roundNo) ? st.roundNo : 1,
+      seq: Number.isInteger(st.seq) ? st.seq : 0,
+      controllerEpoch: Number.isInteger(st.controllerEpoch) ? st.controllerEpoch : 0,
+      seenReqIds: Array.isArray(st.seenReqIds) ? st.seenReqIds.slice(-64) : [],
       hands: st.hands.map(h => Array.isArray(h) ? h.slice() : []),
       stock: Array.isArray(st.stock) ? st.stock.slice() : [],
       stockCount: st.stockCount != null ? st.stockCount : (Array.isArray(st.stock) ? st.stock.length : 0),
@@ -210,18 +214,21 @@
   function createGameState(opts) {
     const o = opts || {};
     const rules = normalizeRules(o.rules || RULE_PRESETS.classic);
-    const playerCount = Math.max(2, Math.min(4, Number(o.playerCount) || (Array.isArray(o.hands) ? o.hands.length : 4)));
-    const dealer = ((Number(o.dealer) || 0) % playerCount + playerCount) % playerCount;
+    const rawCount = Number.isInteger(o.playerCount) ? o.playerCount : (Array.isArray(o.hands) ? o.hands.length : 4);
+    const playerCount = Math.max(2, Math.min(4, rawCount));
+    const rawDealer = Number.isInteger(o.dealer) ? o.dealer : 0;
+    const dealer = ((rawDealer % playerCount) + playerCount) % playerCount;
     const hands = o.hands.map(h => h.slice());
     const stock = Array.isArray(o.stock) ? o.stock.slice() : [];
     const discardPile = Array.isArray(o.discardPile) ? o.discardPile.slice() : [];
     const topCard = discardPile.length ? discardPile[discardPile.length - 1] : -1;
-    const activeSuit = o.activeSuit != null ? o.activeSuit : (topCard >= 0 ? suitOf(topCard) : 0);
+    const activeSuit = (Number.isInteger(o.activeSuit) && o.activeSuit >= 0 && o.activeSuit <= 3)
+      ? o.activeSuit : (topCard >= 0 ? suitOf(topCard) : 0);
     const initialMatchScores = Array.isArray(o.initialMatchScores) && o.initialMatchScores.length === playerCount
-      ? o.initialMatchScores.map(v => Number(v) || 0)
+      ? o.initialMatchScores.map(v => (typeof v === 'number' && Number.isFinite(v)) ? Math.trunc(v) : 0)
       : new Array(playerCount).fill(0);
     const phase = o.phase || 'playing';
-    const turn = o.turn != null ? (((Number(o.turn) % playerCount) + playerCount) % playerCount) : nextSeat(dealer, 1, playerCount);
+    const turn = Number.isInteger(o.turn) ? (((o.turn % playerCount) + playerCount) % playerCount) : nextSeat(dealer, 1, playerCount);
 
     return {
       playerCount,
@@ -230,6 +237,10 @@
       turn,
       direction: o.direction === -1 ? -1 : 1,
       dealer,
+      roundNo: (Number.isInteger(o.roundNo) && o.roundNo >= 1) ? o.roundNo : 1,
+      seq: (Number.isInteger(o.seq) && o.seq >= 0) ? o.seq : 0,
+      controllerEpoch: (Number.isInteger(o.controllerEpoch) && o.controllerEpoch >= 0) ? o.controllerEpoch : 0,
+      seenReqIds: Array.isArray(o.seenReqIds) ? o.seenReqIds.slice(-64) : [],
       hands,
       stock,
       stockCount: stock.length,
@@ -309,6 +320,7 @@
       turn: firstTurn,
       direction: 1,
       dealer,
+      roundNo: Number.isInteger(o.roundNo) && o.roundNo >= 1 ? o.roundNo : 1,
       hands,
       stock,
       discardPile: [starter],
@@ -326,7 +338,8 @@
   }
 
   function canDrawMore(state) {
-    return state.stock.length > 0 || state.discardPile.length > 1;
+    const remainingStock = state.stockCount != null ? state.stockCount : state.stock.length;
+    return remainingStock > 0 || state.discardPile.length > 1;
   }
 
   function isCardPlayable(state, card) {
@@ -487,10 +500,35 @@
     return best;
   }
 
+  function commitActionMeta(next, action) {
+    next.seq = (Number.isInteger(next.seq) ? next.seq : 0) + 1;
+    if (typeof action.reqId === 'string' && action.reqId) {
+      next.seenReqIds.push(action.reqId);
+      if (next.seenReqIds.length > 64) next.seenReqIds.splice(0, next.seenReqIds.length - 64);
+    }
+  }
+
   function applyAction(state, seat, action) {
     if (!action || typeof action !== 'object') return { ok: false, error: 'invalid_action' };
+    // Idempotency, round, stale seq, and controllerEpoch checks MUST run before terminal phase check
+    const stateRound = Number.isInteger(state.roundNo) ? state.roundNo : 1;
+    const stateSeq = Number.isInteger(state.seq) ? state.seq : 0;
+    const stateEpoch = Number.isInteger(state.controllerEpoch) ? state.controllerEpoch : 0;
+    if (Number.isInteger(action.roundNo) && action.roundNo !== stateRound) {
+      return { ok: true, state: cloneState(state), stale: true };
+    }
+    if (typeof action.reqId === 'string' && action.reqId &&
+        Array.isArray(state.seenReqIds) && state.seenReqIds.includes(action.reqId)) {
+      return { ok: true, state: cloneState(state), deduped: true };
+    }
+    if (typeof action.seq === 'number' && Number.isFinite(action.seq) && action.seq < stateSeq) {
+      return { ok: true, state: cloneState(state), stale: true };
+    }
+    if (typeof action.controllerEpoch === 'number' && Number.isFinite(action.controllerEpoch) && action.controllerEpoch < stateEpoch) {
+      return { ok: true, state: cloneState(state), stale: true };
+    }
     if (state.phase === 'ended') return { ok: false, error: 'game_ended' };
-    if (seat !== state.turn) return { ok: false, error: 'not_your_turn' };
+    if (!Number.isInteger(seat) || seat !== state.turn) return { ok: false, error: 'not_your_turn' };
 
     const next = cloneState(state);
     const n = next.playerCount;
@@ -521,6 +559,7 @@
         turnAfter: next.turn,
         dirAfter: next.direction
       });
+      commitActionMeta(next, action);
       return { ok: true, state: next };
     }
 
@@ -582,6 +621,7 @@
           dirAfter: next.direction
         });
         finalizeRound(next, seat, 'empty_hand');
+        commitActionMeta(next, action);
         return { ok: true, state: next };
       }
 
@@ -643,6 +683,7 @@
         turnAfter: next.turn,
         dirAfter: next.direction
       });
+      commitActionMeta(next, action);
       return { ok: true, state: next };
     }
 
@@ -673,6 +714,7 @@
           turnAfter: next.turn,
           dirAfter: next.direction
         });
+        commitActionMeta(next, action);
         return { ok: true, state: next };
       }
 
@@ -724,6 +766,7 @@
         turnAfter: next.turn,
         dirAfter: next.direction
       });
+      commitActionMeta(next, action);
       return { ok: true, state: next };
     }
 
@@ -768,6 +811,7 @@
         const w = findStalemateWinner(next);
         finalizeRound(next, w, 'stalemate');
       }
+      commitActionMeta(next, action);
       return { ok: true, state: next };
     }
 
@@ -786,23 +830,26 @@
         hands.push(new Array(state.hands[s].length).fill(-1));
       }
     }
-    const safeHistory = state.history.map(e => ({
-      seat: e.seat,
-      type: e.type,
-      card: e.card,
-      chosenSuit: e.chosenSuit,
-      prevSuit: e.prevSuit,
-      prevTop: e.prevTop,
-      drewCount: e.drewCount || (Array.isArray(e.drewCards) ? e.drewCards.length : 0),
-      drewCards: (!isSpectator && e.seat === viewerSeat && Array.isArray(e.drewCards)) ? e.drewCards.slice() : [],
-      skippedSeat: e.skippedSeat,
-      reversed: e.reversed,
-      penaltyVictim: e.penaltyVictim,
-      pendingDrawAfter: e.pendingDrawAfter,
-      reshuffled: e.reshuffled,
-      turnAfter: e.turnAfter,
-      dirAfter: e.dirAfter
-    }));
+    const safeHistory = state.history.map(e => {
+      const drewOwner = e.penaltyVictim != null ? e.penaltyVictim : e.seat;
+      return {
+        seat: e.seat,
+        type: e.type,
+        card: e.card,
+        chosenSuit: e.chosenSuit,
+        prevSuit: e.prevSuit,
+        prevTop: e.prevTop,
+        drewCount: e.drewCount || (Array.isArray(e.drewCards) ? e.drewCards.length : 0),
+        drewCards: (!isSpectator && e.seat === viewerSeat && drewOwner === viewerSeat && Array.isArray(e.drewCards)) ? e.drewCards.slice() : [],
+        skippedSeat: e.skippedSeat,
+        reversed: e.reversed,
+        penaltyVictim: e.penaltyVictim,
+        pendingDrawAfter: e.pendingDrawAfter,
+        reshuffled: e.reshuffled,
+        turnAfter: e.turnAfter,
+        dirAfter: e.dirAfter
+      };
+    });
     return {
       playerCount: n,
       rules: Object.assign({}, state.rules),
@@ -810,6 +857,9 @@
       turn: state.turn,
       direction: state.direction,
       dealer: state.dealer,
+      roundNo: Number.isInteger(state.roundNo) ? state.roundNo : 1,
+      seq: Number.isInteger(state.seq) ? state.seq : 0,
+      controllerEpoch: Number.isInteger(state.controllerEpoch) ? state.controllerEpoch : 0,
       viewerSeat: isSpectator ? -1 : viewerSeat,
       hands,
       handCounts: state.hands.map(h => h.length),
@@ -895,7 +945,7 @@
     }
     const n = Number(data.playerCount);
     if (!Number.isInteger(n) || n < 2 || n > 4) return { ok: false, error: 'invalid_players' };
-    if (!Array.isArray(data.initialHands) || data.initialHands.length !== n) return { ok: false, error: 'invalid_hands' };
+    if (!Array.isArray(data.initialHands) || data.initialHands.length !== n || !data.initialHands.every(Array.isArray)) return { ok: false, error: 'invalid_hands' };
     const hands = data.initialHands.map(h => h.map(parseCardStr));
     const stock = Array.isArray(data.initialStockOrder) ? data.initialStockOrder.map(parseCardStr) : [];
     const starter = parseCardStr(data.starterCard);
