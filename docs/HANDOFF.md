@@ -84,6 +84,7 @@ node tools/publish-app.mjs crazy-eights --sync --queue
   - **Pointer-Events 隔離與座標 Hit-Test**：為 `.last-played-slot`、`.empty-card-slot`（含 `z-index: 0`）、`.pcard-svg`、`.eff-pip`、`.stock-back`、`.stock-count` 加上 `pointer-events: none`，`.card-btn` 顯式 `pointer-events: auto`；於 `tools/test-e2e-edge.mjs` 補上桌機手牌／牌庫與手機微疊手牌之 `document.elementFromPoint(x, y)` 驗證。
   - **消滅偽按鈕與結算 `×` 關閉鍵**：`#evalStatusTag` 由 `<span>` 改為可點擊切換評估開關的 `<button>`（同步 `aria-pressed` 與 `.status-toggle-btn` 樣式）；`#roundResult` 新增右上低調 `×` 關閉鍵（`#resultCloseBtn`），關閉後顯示 `#showResultChip` 供檢視殘餘牌面或重新開啟結算。
   - **驗證結果**：`node tools/offline.mjs` 重建成功；`node --test tools/verify.mjs` 16/16 PASS；`stability-lint` 0 error / 0 warn；`node tools/test-e2e-edge.mjs` PASS（`desktop(1280x800)=0px+fullLeft(912x782)`、`compass=OK`、`eval-pill-toggle=OK`、`result-x-close=OK`、`hit-test=OK`、`mobile(390x844)=0px`、`p2p-dual-tab=AWNY(SRA)`、`ar-rtl/de=0px`、`offline-file=OK`、`errors=0`）。
+- 2026-12-27（`v004`）完成 Wave 2 撲克家族對齊：`R163` 綠絨桌校準護眼配色（6 色票＋自訂調色盤＋深色記牌器／花色／缺門／結算牌卡／輸入框／評估 token 化、持久化、18 語系）、`☰ 模式`「連線大廳」標題與去工程腔文案、`#language` 移入 `？`（R100）、`#helpDialog` 移至首個 `<dialog>`（R168）、桌機可拖拉側欄 `#paneResizer` 與 `@container sidepane` 元件同步放大、`R105`/`R154`（`[hidden]` 限 `@media screen`、`#appToast` 預設 `display:none` 錨定頂部安全區）與 `t()` 安全 fallback（R095）。
 - 待實機：iPhone Safari PWA 安裝版、Android Chrome 跨網 WebRTC 實連。
 
 ## 已知限制與下一步
