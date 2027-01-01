@@ -449,6 +449,7 @@
     if ($('helpFeltSelect')) $('helpFeltSelect').value = prefs.felt;
     if ($('fourColorToggle')) $('fourColorToggle').checked = prefs.fourColor;
     if ($('helpFourColor')) $('helpFourColor').checked = prefs.fourColor;
+    if ($('helpAiSpeedSelect')) $('helpAiSpeedSelect').value = prefs.aiSpeed || 'normal';
     applyShellTheme();
   }
 
@@ -723,8 +724,39 @@
     savePrefs();
   }
 
+  let aiPendingRun = null;
+  const AI_SPEED_MS = {
+    slow:   { play: 1400, pass: 950 },
+    normal: { play: 900,  pass: 650 },
+    fast:   { play: 450,  pass: 320 }
+  };
+  function currentSpeedTiming() {
+    return AI_SPEED_MS[prefs.aiSpeed] || AI_SPEED_MS.normal;
+  }
+  function setAiWaitingFlag(waiting) {
+    const felt = document.querySelector('.table-felt');
+    if (!felt) return;
+    if (waiting) felt.dataset.aiWaiting = '1';
+    else delete felt.dataset.aiWaiting;
+  }
+  function flushPendingPacing() {
+    if (aiTimer && aiPendingRun) {
+      const fn = aiPendingRun;
+      clearTimeout(aiTimer);
+      aiTimer = null;
+      aiPendingRun = null;
+      setAiWaitingFlag(false);
+      fn();
+      return true;
+    }
+    return false;
+  }
+
   function maybeScheduleAI() {
     clearTimeout(aiTimer);
+    aiTimer = null;
+    aiPendingRun = null;
+    setAiWaitingFlag(false);
     if (!state || state.phase === 'ended') return;
     if (p2pNet && !p2pIsHost) return;
     if (isHumanSeat(state.turn)) return;
@@ -733,13 +765,22 @@
     const turnEpoch = Number.isInteger(state.controllerEpoch) ? state.controllerEpoch : 0;
     const turnRound = Number.isInteger(state.roundNo) ? state.roundNo : 1;
     const lvl = prefs.playMode === 'solo' ? prefs.level : (prefs.seatLevels[seat] || prefs.level);
-    aiTimer = setTimeout(() => {
+    const timing = currentSpeedTiming();
+    const lastH = state.history && state.history.length ? state.history[state.history.length - 1] : null;
+    const delay = (lastH && lastH.type === 'pass') ? timing.pass : timing.play;
+    const runMove = () => {
+      aiTimer = null;
+      aiPendingRun = null;
+      setAiWaitingFlag(false);
       if (!state || state.phase === 'ended' || state.turn !== seat || isHumanSeat(seat)) return;
       if ((state.seq || 0) !== turnSeq || (state.controllerEpoch || 0) !== turnEpoch || (state.roundNo || 1) !== turnRound) return;
       const vis = Core.makeVisibleState(state, seat);
       const act = AI.chooseAction(vis, lvl, { rollouts: lvl === 6 ? 32 : (lvl === 5 ? 16 : 0), budgetMs: 220 });
       if (act) executeAction(seat, Object.assign({}, act, { roundNo: turnRound, seq: turnSeq, controllerEpoch: turnEpoch }), { fromAI: true, skipUndo: false });
-    }, 420);
+    };
+    aiPendingRun = runMove;
+    setAiWaitingFlag(true);
+    aiTimer = setTimeout(runMove, delay);
   }
 
   // Undo / Forward respecting the Poker Constitution
@@ -1062,6 +1103,59 @@
     if (feedEl) {
       feedEl.hidden = actionFeedLog.length === 0 || state.phase === 'ended';
       feedEl.textContent = actionFeedLog.join(' · ');
+    }
+
+    const recentBox = $('recentSeatPlays');
+    if (recentBox) {
+      recentBox.replaceChildren();
+      const lastBySeat = new Map();
+      let latestSeat = -1;
+      if (Array.isArray(state.history) && state.history.length) {
+        const start = Math.max(0, state.history.length - state.playerCount * 2);
+        for (let i = start; i < state.history.length; i++) {
+          const h = state.history[i];
+          if (!h || h.seat == null) continue;
+          if (h.type === 'play' || h.type === 'draw' || h.type === 'pass') {
+            lastBySeat.set(h.seat, h);
+            latestSeat = h.seat;
+          }
+        }
+      }
+      if (lastBySeat.size > 0) {
+        for (let s = 0; s < state.playerCount; s++) {
+          const h = lastBySeat.get(s);
+          if (!h) continue;
+          const cell = document.createElement('div');
+          cell.className = 'rsp-item ' + (s === latestSeat ? 'is-latest' : 'is-older');
+          const lbl = document.createElement('span');
+          lbl.className = 'rsp-name';
+          lbl.textContent = seatDisplayName(s);
+          cell.append(lbl);
+          if (h.type === 'play' && Number.isInteger(h.card)) {
+            const cw = document.createElement('span');
+            cw.className = 'rsp-card';
+            cw.innerHTML = PC.renderCardSVG(h.card, { fourColor: prefs.fourColor });
+            cell.append(cw);
+            if (h.chosenSuit != null) {
+              const stTag = document.createElement('span');
+              stTag.className = 'rsp-tag';
+              stTag.textContent = '→' + PC.SUIT_SYMBOLS[h.chosenSuit];
+              cell.append(stTag);
+            }
+          } else if (h.type === 'draw') {
+            const tg = document.createElement('span');
+            tg.className = 'rsp-tag';
+            tg.textContent = t('drawBtn') + ' +' + (h.drewCount || 1);
+            cell.append(tg);
+          } else {
+            const tg = document.createElement('span');
+            tg.className = 'rsp-tag';
+            tg.textContent = t('passBtn');
+            cell.append(tg);
+          }
+          recentBox.append(cell);
+        }
+      }
     }
 
     const mBar = $('mobileEvalBar');
@@ -1863,7 +1957,7 @@
 
   async function copyText(text) {
     try {
-      await navigator.clipboard.writeText(text);
+      await copyWithFallback(text);
       showToast(t('copied'));
     } catch {
       showToast(t('copyFailed'));
@@ -2143,6 +2237,19 @@
     const syncFourColor = val => { prefs.fourColor = val; savePrefs(); applyAppearance(); renderAll(); };
     $('feltSelect').addEventListener('change', e => syncFelt(e.target.value));
     $('helpFeltSelect').addEventListener('change', e => syncFelt(e.target.value));
+    if ($('helpAiSpeedSelect')) {
+      $('helpAiSpeedSelect').addEventListener('change', e => {
+        prefs.aiSpeed = e.target.value;
+        savePrefs();
+      });
+    }
+    const feltArea = document.querySelector('.table-felt');
+    if (feltArea) {
+      feltArea.addEventListener('click', e => {
+        if (e.target.closest('button, a, select, input, .player-hand, .round-result')) return;
+        flushPendingPacing();
+      });
+    }
     $('fourColorToggle').addEventListener('change', e => syncFourColor(e.target.checked));
     $('helpFourColor').addEventListener('change', e => syncFourColor(e.target.checked));
     document.querySelectorAll('#helpShellSwatches .shell-swatch').forEach(btn => {
@@ -2268,3 +2375,26 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();
 })();
+
+async function copyWithFallback(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return;
+  } catch {
+    // Clipboard access can be unavailable even on a secure origin.
+  }
+  const active = document.activeElement;
+  const field = document.createElement('textarea');
+  field.readOnly = true;
+  field.value = text;
+  field.style.cssText = 'position:fixed;inset:0 auto auto 0;opacity:0;font-size:16px';
+  (active?.closest('dialog[open]') || document.body).append(field);
+  try {
+    field.focus({ preventScroll: true });
+    field.select();
+    if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+  } finally {
+    field.remove();
+    active?.focus({ preventScroll: true });
+  }
+}

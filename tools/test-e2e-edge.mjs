@@ -158,7 +158,7 @@ try {
       cells: document.querySelectorAll('#deckMatrix .dm-cell').length,
       undoText: document.getElementById('undoBtn')?.textContent,
       fwdText: document.getElementById('redoBtn')?.textContent,
-      moreAppsHref: document.getElementById('moreAppsLink')?.href,
+      moreAppsHref: document.getElementById('moreApps')?.href,
       feedbackHref: document.getElementById('feedbackLink')?.href,
       suitName: document.getElementById('activeSuitName')?.textContent
     };

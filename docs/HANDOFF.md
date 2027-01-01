@@ -90,3 +90,11 @@ node tools/publish-app.mjs crazy-eights --sync --queue
 ## 已知限制與下一步
 - 次要 15 語系目前核心介面／按鈕／更新／署名皆已完成翻譯，較長說明與殘局題庫描述先以英文備援，待轉正前補齊在地化長文。
 - 冷卻期結束後依上方「一鍵補發布指令」補建倉、啟用 Pages 與 `webApps` 同步，並執行 `node tools/smoke.mjs --url https://peterkuo.github.io/crazy-eights/` 驗收正式站。
+
+## 2026-12-29 · wave3 CRAZY-EIGHTS-P2-001
+
+按原題修正操作區與顯示，保留原規則，逐項核對網頁與離線版。 Chrome 本機網頁與離線檔、專案測試 16 項通過，靜態檢查無新增錯誤或警告。v005 僅本機預覽，未提交、未發布。
+
+## T5 靜態回測 · v005
+
+已處理 clipboard-missing-execcommand、moreapps-id-nonstandard。Chrome 網頁與離線版、專案測試 16 項及 strict 通過。沿用本機候選，未提交、未發布。
